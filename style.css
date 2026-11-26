@@ -1,0 +1,62 @@
+/* ============ PAWPALS GLOBAL STYLES ============ */
+
+/* Alpine cloak — WAJIB */
+[x-cloak] {
+  display: none !important;
+}
+
+/* ============ SCROLLBAR ============ */
+/* Chrome / Safari / Edge */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #b7cdb7; /* paw-sage */
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #236b57; /* paw-forest */
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #b7cdb7 transparent;
+}
+
+/* ============ ANIMASI ============ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Class bantu untuk memakai fadeIn */
+.animate-fade-in {
+  animation: fadeIn 0.35s ease-out both;
+}
+
+/* Animasi untuk kartu produk saat muncul (opsional) */
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: popIn 0.25s ease-out both;
+}

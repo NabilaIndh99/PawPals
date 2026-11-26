@@ -1,0 +1,3625 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawPals — Everything Your Pet Needs, All in One Place</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['"Plus Jakarta Sans"', "sans-serif"] },
+            colors: {
+              paw: {
+                teal: "#174C43",
+                forest: "#236B57",
+                sage: "#B7CDB7",
+                cream: "#F8F6F0",
+                orange: "#F2A65A",
+                charcoal: "#252A27",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      [x-cloak] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-paw-cream text-paw-charcoal font-sans antialiased pb-20 md:pb-0 selection:bg-paw-orange selection:text-paw-charcoal"
+    x-data="pawPalsApp()"
+    x-init="initApp()"
+  >
+    <!-- TOAST -->
+    <div
+      x-show="toast.show"
+      x-cloak
+      x-transition:enter="transition ease-out duration-300"
+      x-transition:enter-start="opacity-0 translate-y-3"
+      x-transition:enter-end="opacity-100 translate-y-0"
+      x-transition:leave="transition ease-in duration-200"
+      x-transition:leave-start="opacity-100 translate-y-0"
+      x-transition:leave-end="opacity-0 translate-y-3"
+      class="fixed bottom-24 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50"
+    >
+      <div
+        class="rounded-2xl p-4 shadow-xl border flex items-center gap-3"
+        :class="toast.type === 'error' ? 'bg-red-900 text-white border-red-700' : 'bg-paw-teal text-white border-paw-forest'"
+      >
+        <div
+          class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+          :class="toast.type === 'error' ? 'bg-red-700' : 'bg-paw-orange text-paw-charcoal'"
+        >
+          <i
+            :data-lucide="toast.type === 'error' ? 'alert-circle' : 'check'"
+            class="w-4 h-4"
+          ></i>
+        </div>
+        <div
+          class="text-xs sm:text-sm font-medium leading-snug"
+          x-text="toast.message"
+        ></div>
+      </div>
+    </div>
+
+    <!-- ANNOUNCEMENT -->
+    <div
+      class="bg-paw-teal text-white text-xs sm:text-sm py-2 px-4 text-center font-medium"
+    >
+      <div
+        class="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap"
+      >
+        <span
+          >🐾 Gratis Ongkir pesanan pertama &amp; Harga Grosir B2B Otomatis
+          untuk Pet Shop!</span
+        >
+        <button
+          @click="goToCatalogWholesale()"
+          class="underline text-paw-orange font-bold hover:text-white transition"
+        >
+          Cek Katalog Grosir →
+        </button>
+      </div>
+    </div>
+
+    <!-- HEADER -->
+    <header
+      class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div
+          class="flex items-center justify-between h-16 sm:h-20 gap-3 sm:gap-6"
+        >
+          <button
+            @click="navigate('home')"
+            class="flex items-center gap-2.5 shrink-0 text-left focus:outline-none"
+          >
+            <div
+              class="w-10 h-10 rounded-2xl bg-paw-teal flex items-center justify-center text-paw-orange shadow-sm"
+            >
+              <i data-lucide="paw-print" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span
+                class="text-xl sm:text-2xl font-extrabold tracking-tight text-paw-teal block leading-none"
+                >PawPals</span
+              >
+              <span
+                class="text-[10px] font-bold uppercase tracking-widest text-paw-forest hidden sm:block"
+                >Pet Lifestyle</span
+              >
+            </div>
+          </button>
+          <div
+            x-show="currentRole !== 'seller' && currentRole !== 'admin'"
+            class="hidden md:flex flex-1 max-w-xl"
+          >
+            <div class="relative w-full">
+              <input
+                type="text"
+                x-model="filters.search"
+                @keyup.enter="navigate('catalog')"
+                placeholder="Cari makanan anjing, pasir kucing, vitamin, atau grosir..."
+                class="w-full pl-4 pr-12 py-2.5 rounded-2xl bg-paw-cream border border-stone-200 text-sm focus:outline-none focus:border-paw-forest focus:ring-2 focus:ring-paw-sage/50 transition"
+              />
+              <button
+                @click="navigate('catalog')"
+                aria-label="Cari"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-xl bg-paw-teal text-white hover:bg-paw-forest transition"
+              >
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <button
+              x-show="currentRole !== 'seller' && currentRole !== 'admin'"
+              @click="goToCatalogWholesale()"
+              class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-paw-sage/35 text-paw-teal text-xs font-bold hover:bg-paw-sage/60 transition"
+            >
+              <i data-lucide="boxes" class="w-4 h-4"></i> Mode Grosir B2B
+            </button>
+            <button
+              x-show="currentRole === 'member'"
+              @click="navigate('account', 'wishlist')"
+              aria-label="Wishlist"
+              class="p-2.5 rounded-xl text-paw-charcoal hover:bg-paw-cream transition relative"
+            >
+              <i data-lucide="heart" class="w-5 h-5"></i>
+              <span
+                x-show="wishlist.length > 0"
+                x-text="wishlist.length"
+                class="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-paw-forest text-white text-[10px] font-extrabold flex items-center justify-center"
+              ></span>
+            </button>
+            <button
+              x-show="currentRole === 'member'"
+              @click="cartDrawerOpen = true"
+              aria-label="Keranjang"
+              class="p-2.5 rounded-xl text-paw-charcoal hover:bg-paw-cream transition relative"
+            >
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              <span
+                x-show="totalCartQty > 0"
+                x-text="totalCartQty"
+                class="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-paw-orange text-paw-charcoal text-[11px] font-extrabold flex items-center justify-center"
+              ></span>
+            </button>
+            <template x-if="!isLoggedIn">
+              <div class="flex items-center gap-1.5">
+                <button
+                  @click="navigate('login')"
+                  class="px-3 sm:px-4 py-2 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest transition"
+                >
+                  Masuk
+                </button>
+                <button
+                  @click="navigate('register')"
+                  class="px-2.5 sm:px-3 py-2 rounded-xl border border-paw-teal text-paw-teal text-xs font-bold hover:bg-paw-cream transition hidden sm:inline-flex"
+                >
+                  Daftar
+                </button>
+              </div>
+            </template>
+            <template x-if="isLoggedIn">
+              <div x-data="{ open: false }" class="relative">
+                <button
+                  @click="open = !open"
+                  type="button"
+                  class="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-2xl border border-stone-200 hover:bg-paw-cream transition"
+                >
+                  <div
+                    class="w-8 h-8 rounded-xl bg-paw-teal text-white font-bold text-xs flex items-center justify-center"
+                  >
+                    <i :data-lucide="currentRoleIcon()" class="w-4 h-4"></i>
+                  </div>
+                  <div class="hidden sm:block text-left">
+                    <span
+                      class="text-xs font-bold block leading-tight"
+                      x-text="roleLabel()"
+                    ></span>
+                    <span
+                      class="text-[10px] text-paw-forest font-semibold block"
+                      x-text="roleSubLabel()"
+                    ></span>
+                  </div>
+                  <i
+                    data-lucide="chevron-down"
+                    class="w-4 h-4 text-stone-500"
+                  ></i>
+                </button>
+                <div
+                  x-show="open"
+                  @click.away="open = false"
+                  x-transition
+                  x-cloak
+                  class="absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-xl border border-stone-200 py-2 z-50"
+                >
+                  <div class="px-4 py-2 border-b border-stone-100">
+                    <p
+                      class="text-[11px] font-semibold text-stone-400 uppercase tracking-wider mb-1.5"
+                    >
+                      Ganti Model
+                    </p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <template x-for="m in businessModels" :key="'sw-' + m.id">
+                        <button
+                          @click="switchModel(m.id); open = false"
+                          class="p-2 rounded-xl border text-[10px] font-bold text-center transition"
+                          :class="currentRole === m.id ? 'bg-paw-teal text-white border-paw-teal' : 'border-stone-200 hover:bg-paw-cream'"
+                        >
+                          <i
+                            :data-lucide="m.icon"
+                            class="w-4 h-4 mx-auto mb-1"
+                          ></i>
+                          <span x-text="m.name"></span>
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                  <template x-if="currentRole === 'member'">
+                    <div>
+                      <button
+                        @click="navigate('account','orders'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="package"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Pesanan Saya
+                      </button>
+                      <button
+                        @click="navigate('account','wishlist'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="heart"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Wishlist
+                      </button>
+                      <button
+                        @click="navigate('account','pets'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i data-lucide="dog" class="w-4 h-4 text-paw-forest"></i
+                        >My Pet
+                      </button>
+                      <button
+                        @click="navigate('account','voucher'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="ticket"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Voucher Saya
+                      </button>
+                    </div>
+                  </template>
+                  <template x-if="currentRole === 'affiliate'">
+                    <div>
+                      <button
+                        @click="navigate('affiliate'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="bar-chart-3"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Dashboard Affiliate
+                      </button>
+                      <button
+                        @click="withdrawCommission(); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="wallet"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Tarik Komisi
+                      </button>
+                    </div>
+                  </template>
+                  <template x-if="currentRole === 'seller'">
+                    <div>
+                      <button
+                        @click="navigate('seller'); open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="layout-dashboard"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Seller Dashboard
+                      </button>
+                      <button
+                        @click="sellerAddModal = true; open=false"
+                        class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                      >
+                        <i
+                          data-lucide="plus-circle"
+                          class="w-4 h-4 text-paw-forest"
+                        ></i
+                        >Tambah Produk
+                      </button>
+                    </div>
+                  </template>
+                  <template x-if="currentRole === 'admin'">
+                    <button
+                      @click="navigate('admin'); open=false"
+                      class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-paw-cream text-left"
+                    >
+                      <i
+                        data-lucide="shield-check"
+                        class="w-4 h-4 text-paw-forest"
+                      ></i
+                      >Admin Control
+                    </button>
+                  </template>
+                  <button
+                    @click="logout(); open=false"
+                    class="w-full text-left px-4 py-2.5 text-sm text-red-700 hover:bg-red-50 border-t border-stone-100 mt-1 font-semibold"
+                  >
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div
+          x-show="currentRole !== 'seller' && currentRole !== 'admin'"
+          class="pb-3 md:hidden"
+        >
+          <div class="relative">
+            <input
+              type="text"
+              x-model="filters.search"
+              @keyup.enter="navigate('catalog')"
+              placeholder="Cari kebutuhan anabul..."
+              class="w-full pl-4 pr-10 py-2 rounded-xl bg-paw-cream border border-stone-200 text-sm focus:outline-none focus:border-paw-forest"
+            />
+            <button
+              @click="navigate('catalog')"
+              aria-label="Cari"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-paw-teal"
+            >
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <nav
+        x-show="currentRole !== 'seller' && currentRole !== 'admin'"
+        class="hidden md:block bg-paw-cream/70 border-t border-stone-200/80"
+      >
+        <div
+          class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-11 text-xs font-semibold"
+        >
+          <div class="flex items-center gap-6 overflow-x-auto">
+            <button
+              @click="filterByCategory('All')"
+              class="hover:text-paw-forest whitespace-nowrap"
+              :class="activePage === 'catalog' && filters.category === 'All' ? 'text-paw-teal font-extrabold' : ''"
+            >
+              Semua Produk
+            </button>
+            <template x-for="cat in categories" :key="cat.name">
+              <button
+                @click="filterByCategory(cat.name)"
+                class="hover:text-paw-forest whitespace-nowrap"
+                :class="activePage === 'catalog' && filters.category === cat.name ? 'text-paw-teal font-extrabold' : ''"
+                x-text="cat.name"
+              ></button>
+            </template>
+          </div>
+          <div class="flex items-center gap-4 text-[11px]">
+            <button
+              @click="navigate('register')"
+              class="text-paw-forest hover:underline font-bold"
+            >
+              Daftar Seller
+            </button>
+            <span class="text-stone-300">|</span>
+            <button
+              @click="loginAs('affiliate')"
+              class="text-paw-forest hover:underline font-bold"
+            >
+              Program Affiliate
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- ============ LOGIN ============ -->
+    <main
+      x-show="activePage === 'login'"
+      x-cloak
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16"
+    >
+      <div
+        class="grid lg:grid-cols-2 bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-sm"
+      >
+        <section
+          class="bg-paw-teal text-white p-8 sm:p-12 flex flex-col justify-between min-h-64"
+        >
+          <div>
+            <div
+              class="w-12 h-12 rounded-2xl bg-white/10 text-paw-orange flex items-center justify-center mb-8"
+            >
+              <i data-lucide="paw-print" class="w-7 h-7"></i>
+            </div>
+            <p
+              class="text-xs font-bold uppercase tracking-widest text-paw-orange"
+            >
+              Pilih Model Bisnis
+            </p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-3">
+              Satu platform, tiga model bisnis.
+            </h1>
+            <p class="text-sm text-paw-sage mt-4 leading-relaxed">
+              Masuk sebagai <strong class="text-white">Member</strong> untuk
+              belanja retail & grosir,
+              <strong class="text-white">Affiliate</strong> untuk komisi 5%,
+              atau <strong class="text-white">Seller</strong> untuk berjualan.
+            </p>
+          </div>
+          <div class="text-xs text-paw-sage mt-10 space-y-1">
+            <p>🏷️ 2 Jenis transaksi: Retail B2C & Grosir B2B</p>
+            <p>🧑‍💼 3 Model: Member · Affiliate · Seller</p>
+          </div>
+        </section>
+        <section class="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+          <div class="max-w-md w-full mx-auto">
+            <div class="grid grid-cols-3 gap-2 mb-6">
+              <template x-for="m in businessModels" :key="'login-' + m.id">
+                <button
+                  type="button"
+                  @click="loginRole = m.id; loginForm = { username: m.demoUser, password: m.demoPass }"
+                  class="p-3 rounded-2xl border-2 transition text-center"
+                  :class="loginRole === m.id ? 'border-paw-teal bg-paw-cream' : 'border-stone-200 hover:border-paw-sage'"
+                >
+                  <i
+                    :data-lucide="m.icon"
+                    class="w-5 h-5 mx-auto mb-1"
+                    :class="loginRole === m.id ? 'text-paw-teal' : 'text-stone-400'"
+                  ></i>
+                  <span
+                    class="text-[11px] font-bold block"
+                    x-text="m.name"
+                  ></span>
+                </button>
+              </template>
+            </div>
+            <h2 class="text-2xl font-extrabold text-paw-teal">
+              Masuk sebagai
+              <span
+                class="text-paw-orange"
+                x-text="businessModels.find(m => m.id === loginRole)?.name"
+              ></span>
+            </h2>
+            <p
+              class="text-sm text-stone-500 mt-1 mb-6"
+              x-text="businessModels.find(m => m.id === loginRole)?.desc"
+            ></p>
+            <form @submit.prevent="login()" class="space-y-5">
+              <div>
+                <label class="block text-sm font-bold text-paw-charcoal mb-1.5"
+                  >Username</label
+                ><input
+                  type="text"
+                  x-model="loginForm.username"
+                  required
+                  placeholder="Masukkan username"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal focus:ring-2 focus:ring-paw-sage/50"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-paw-charcoal mb-1.5"
+                  >Password</label
+                ><input
+                  type="password"
+                  x-model="loginForm.password"
+                  required
+                  placeholder="Masukkan password"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal focus:ring-2 focus:ring-paw-sage/50"
+                />
+              </div>
+              <button
+                type="submit"
+                class="w-full py-3.5 rounded-xl bg-paw-teal text-white font-bold hover:bg-paw-forest transition"
+              >
+                Masuk sebagai
+                <span
+                  x-text="businessModels.find(m => m.id === loginRole)?.name"
+                ></span>
+              </button>
+            </form>
+            <div
+              class="mt-6 p-4 rounded-xl bg-paw-cream border border-paw-sage/60 text-xs space-y-1"
+            >
+              <p class="font-bold text-paw-teal mb-1">Kredensial Demo</p>
+              <template x-for="m in businessModels" :key="'cred-' + m.id">
+                <p class="text-stone-600">
+                  <strong x-text="m.name"></strong> →
+                  <code x-text="m.demoUser"></code> /
+                  <code x-text="m.demoPass"></code>
+                </p>
+              </template>
+            </div>
+            <div class="flex flex-wrap gap-4 mt-5">
+              <button
+                @click="navigate('register')"
+                class="text-sm font-bold text-paw-forest hover:underline"
+              >
+                Belum punya akun? Daftar →
+              </button>
+              <button
+                @click="navigate('admin-login')"
+                class="text-sm font-bold text-paw-forest hover:underline"
+              >
+                Login Admin →
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============ REGISTER ============ -->
+    <main
+      x-show="activePage === 'register'"
+      x-cloak
+      class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16"
+    >
+      <section
+        class="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-10"
+      >
+        <div class="max-w-lg mx-auto">
+          <div
+            class="w-12 h-12 rounded-2xl bg-paw-teal text-paw-orange flex items-center justify-center mb-5"
+          >
+            <i data-lucide="user-plus" class="w-6 h-6"></i>
+          </div>
+          <p
+            class="text-xs font-bold uppercase tracking-widest text-paw-forest"
+          >
+            Registrasi Akun
+          </p>
+          <h1 class="text-2xl font-extrabold text-paw-teal mt-2">
+            Buat Akun PawPals
+          </h1>
+          <p class="text-sm text-stone-500 mt-1 mb-6">
+            Daftar sebagai Member, Affiliate, atau Seller.
+          </p>
+          <form @submit.prevent="register()" class="space-y-4">
+            <div class="grid grid-cols-3 gap-2">
+              <template
+                x-for="r in [{id:'member',label:'Member'},{id:'affiliate',label:'Affiliate'},{id:'seller',label:'Seller'}]"
+                :key="'reg-' + r.id"
+              >
+                <button
+                  type="button"
+                  @click="registerForm.role = r.id"
+                  class="p-2.5 rounded-xl border-2 text-xs font-bold transition"
+                  :class="registerForm.role === r.id ? 'border-paw-teal bg-paw-cream text-paw-teal' : 'border-stone-200'"
+                >
+                  <span x-text="r.label"></span>
+                </button>
+              </template>
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">Nama Lengkap</label
+              ><input
+                type="text"
+                x-model="registerForm.name"
+                required
+                placeholder="Nama Anda"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+              />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-bold mb-1.5">Username</label
+                ><input
+                  type="text"
+                  x-model="registerForm.username"
+                  required
+                  placeholder="username"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-bold mb-1.5">Email</label
+                ><input
+                  type="email"
+                  x-model="registerForm.email"
+                  required
+                  placeholder="email@domain.com"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">Nomor Telepon</label
+              ><input
+                type="text"
+                x-model="registerForm.phone"
+                placeholder="08xx-xxxx-xxxx"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+              />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-bold mb-1.5">Password</label
+                ><input
+                  type="password"
+                  x-model="registerForm.password"
+                  required
+                  placeholder="Min. 6 karakter"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-bold mb-1.5"
+                  >Konfirmasi Password</label
+                ><input
+                  type="password"
+                  x-model="registerForm.confirmPassword"
+                  required
+                  placeholder="Ulangi password"
+                  class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                />
+              </div>
+            </div>
+            <template x-if="registerForm.role === 'seller'">
+              <div
+                class="space-y-4 p-4 rounded-xl bg-paw-cream border border-paw-sage/60"
+              >
+                <p class="text-xs font-bold text-paw-teal">
+                  Data Usaha (Seller)
+                </p>
+                <div>
+                  <label class="block text-sm font-bold mb-1.5"
+                    >Nama Usaha</label
+                  ><input
+                    type="text"
+                    x-model="registerForm.businessName"
+                    placeholder="PT / Toko / Petshop"
+                    class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-bold mb-1.5"
+                    >Alamat Usaha</label
+                  ><textarea
+                    x-model="registerForm.businessAddress"
+                    rows="2"
+                    placeholder="Alamat lengkap"
+                    class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+                  ></textarea>
+                </div>
+              </div>
+            </template>
+            <button
+              type="submit"
+              class="w-full py-3.5 rounded-xl bg-paw-teal text-white font-bold hover:bg-paw-forest transition"
+            >
+              Daftar Sekarang
+            </button>
+          </form>
+          <button
+            @click="navigate('login')"
+            class="mt-5 text-sm font-bold text-paw-forest hover:underline"
+          >
+            ← Sudah punya akun? Masuk
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ ADMIN LOGIN ============ -->
+    <main
+      x-show="activePage === 'admin-login'"
+      x-cloak
+      class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16"
+    >
+      <section
+        class="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-10"
+      >
+        <div class="max-w-md mx-auto">
+          <div
+            class="w-12 h-12 rounded-2xl bg-paw-teal text-paw-orange flex items-center justify-center mb-5"
+          >
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <p
+            class="text-xs font-bold uppercase tracking-widest text-paw-forest"
+          >
+            Verifikasi Admin
+          </p>
+          <h1 class="text-2xl font-extrabold text-paw-teal mt-2">
+            Login Admin Control
+          </h1>
+          <p class="text-sm text-stone-500 mt-1 mb-6">
+            Area administrasi platform.
+          </p>
+          <form @submit.prevent="adminLogin()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-bold mb-1.5">Username</label
+              ><input
+                type="text"
+                x-model="adminLoginForm.username"
+                required
+                placeholder="admin"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">Password</label
+              ><input
+                type="password"
+                x-model="adminLoginForm.password"
+                required
+                placeholder="admin"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:outline-none focus:border-paw-teal"
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full py-3.5 rounded-xl bg-paw-teal text-white font-bold hover:bg-paw-forest transition"
+            >
+              Masuk ke Admin
+            </button>
+          </form>
+          <div
+            class="mt-5 p-4 rounded-xl bg-paw-cream border border-paw-sage/60 text-sm"
+          >
+            <p class="font-bold text-paw-teal mb-1">Demo Admin</p>
+            <p class="text-stone-600">
+              Username: <strong>admin</strong> · Password:
+              <strong>admin</strong>
+            </p>
+          </div>
+          <button
+            @click="navigate('login')"
+            class="mt-5 text-sm font-bold text-paw-forest hover:underline"
+          >
+            ← Login Member/Affiliate/Seller
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ HOME ============ -->
+    <div x-show="activePage === 'home'" x-transition.opacity>
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div
+          class="rounded-3xl bg-paw-teal text-white overflow-hidden shadow-md grid grid-cols-1 lg:grid-cols-12 items-center"
+        >
+          <div class="p-6 sm:p-10 lg:p-14 lg:col-span-7 space-y-5">
+            <span
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-paw-orange text-xs font-bold tracking-wide"
+              ><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>B2C RETAIL
+              &amp; B2B WHOLESALE ECOSYSTEM</span
+            >
+            <h1
+              class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight"
+            >
+              Happy Pets, <span class="text-paw-orange">Happier Life.</span>
+            </h1>
+            <p
+              class="text-sm sm:text-lg text-paw-sage max-w-xl leading-relaxed"
+            >
+              Belanja kebutuhan anabul — satuan untuk pribadi, atau grosir untuk
+              pet shop & reseller.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button
+                @click="navigate('catalog')"
+                class="px-6 py-3.5 rounded-2xl bg-paw-orange text-paw-charcoal font-bold text-sm hover:brightness-105 transition inline-flex items-center gap-2 shadow-sm"
+              >
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i> Belanja
+                Retail
+              </button>
+              <button
+                @click="goToCatalogWholesale()"
+                class="px-6 py-3.5 rounded-2xl bg-white/15 text-white font-bold text-sm hover:bg-white/25 transition inline-flex items-center gap-2"
+              >
+                Mode Grosir B2B
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 h-64 sm:h-80 lg:h-full relative">
+            <img
+              src="https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1200&q=80"
+              onerror="
+                this.src =
+                  'https://placehold.co/800x700/236B57/FFFFFF?text=Happy+Pets+PawPals'
+              "
+              alt="Dua kucing"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-paw-teal mb-6">
+          Shop by Pet
+        </h2>
+        <div
+          class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4"
+        >
+          <template x-for="pet in petTypes" :key="pet.name">
+            <button
+              @click="filterByPet(pet.name)"
+              class="group p-4 rounded-2xl bg-white border border-stone-200/80 hover:border-paw-forest hover:shadow-md transition flex flex-col items-center text-center"
+            >
+              <div
+                class="w-12 h-12 rounded-2xl bg-paw-cream group-hover:bg-paw-sage/40 text-paw-teal flex items-center justify-center mb-2.5 text-2xl transition"
+                x-text="pet.emoji"
+              ></div>
+              <span
+                class="text-xs sm:text-sm font-bold group-hover:text-paw-teal"
+                x-text="pet.name"
+              ></span>
+            </button>
+          </template>
+        </div>
+      </section>
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-paw-teal mb-6">
+          Featured Categories
+        </h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <template x-for="cat in categories" :key="cat.name">
+            <button
+              @click="filterByCategory(cat.name)"
+              class="p-4 sm:p-5 rounded-2xl bg-white border border-stone-200/80 hover:border-paw-forest hover:shadow-sm transition flex items-start gap-3.5 text-left"
+            >
+              <div
+                class="p-3 rounded-xl bg-paw-teal/10 text-paw-teal shrink-0 text-xl"
+                x-text="cat.emoji"
+              ></div>
+              <div>
+                <h3 class="font-bold text-xs sm:text-sm" x-text="cat.name"></h3>
+                <p
+                  class="text-[11px] text-stone-500 mt-1 line-clamp-1"
+                  x-text="cat.subtitle"
+                ></p>
+              </div>
+            </button>
+          </template>
+        </div>
+      </section>
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-paw-teal">
+            Best Sellers
+          </h2>
+          <button
+            @click="navigate('catalog')"
+            class="text-xs sm:text-sm font-bold text-paw-forest hover:underline"
+          >
+            Lihat Semua →
+          </button>
+        </div>
+        <div
+          class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"
+        >
+          <template
+            x-for="product in products.slice(0, 8)"
+            :key="'bs-' + product.id"
+          >
+            <div
+              class="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden hover:shadow-md hover:border-paw-forest/50 transition flex flex-col"
+            >
+              <div
+                @click="openProductDetail(product)"
+                class="relative aspect-square bg-paw-cream overflow-hidden cursor-pointer"
+              >
+                <img
+                  :src="product.image"
+                  :alt="product.name"
+                  onerror="
+                    this.src =
+                      'https://placehold.co/600x600/F8F6F0/174C43?text=PawPals'
+                  "
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                />
+                <div class="absolute top-2.5 left-2.5 flex flex-col gap-1">
+                  <span
+                    x-show="product.isWholesale"
+                    class="px-2 py-0.5 rounded-lg bg-paw-teal text-white text-[10px] font-bold"
+                    >Grosir MOQ <span x-text="product.moq"></span
+                  ></span>
+                  <span
+                    x-show="product.discountPrice"
+                    class="px-2 py-0.5 rounded-lg bg-paw-orange text-paw-charcoal text-[10px] font-extrabold"
+                    >Sale</span
+                  >
+                  <span
+                    x-show="product.badge"
+                    x-text="product.badge"
+                    class="px-2 py-0.5 rounded-lg bg-white/95 text-paw-teal text-[10px] font-bold"
+                  ></span>
+                </div>
+                <button
+                  @click.stop="toggleWishlist(product.id)"
+                  aria-label="Wishlist"
+                  class="absolute top-2.5 right-2.5 w-8 h-8 rounded-xl bg-white/90 hover:bg-white flex items-center justify-center shadow-sm transition"
+                >
+                  <i
+                    data-lucide="heart"
+                    class="w-4 h-4"
+                    :class="isWishlisted(product.id) ? 'fill-red-500 text-red-500' : 'text-stone-600'"
+                  ></i>
+                </button>
+              </div>
+              <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <p
+                      class="text-[11px] font-semibold text-paw-forest truncate"
+                      x-text="product.brand"
+                    ></p>
+                    <span class="text-[11px] font-bold text-amber-500"
+                      >★ <span x-text="product.rating"></span
+                    ></span>
+                  </div>
+                  <h3
+                    @click="openProductDetail(product)"
+                    class="text-xs sm:text-sm font-bold line-clamp-2 mt-1 hover:text-paw-teal cursor-pointer"
+                    x-text="product.name"
+                  ></h3>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-stone-100">
+                  <template x-if="product.discountPrice"
+                    ><div>
+                      <p
+                        class="text-[11px] text-stone-400 line-through"
+                        x-text="formatRupiah(product.retailPrice)"
+                      ></p>
+                      <p
+                        class="text-sm font-extrabold text-paw-teal"
+                        x-text="formatRupiah(product.discountPrice)"
+                      ></p></div
+                  ></template>
+                  <template x-if="!product.discountPrice"
+                    ><p
+                      class="text-sm font-extrabold text-paw-teal"
+                      x-text="formatRupiah(product.retailPrice)"
+                    ></p
+                  ></template>
+                  <p
+                    x-show="product.isWholesale"
+                    class="text-[11px] font-semibold text-amber-700 mt-0.5"
+                  >
+                    Grosir:
+                    <span x-text="formatRupiah(product.wholesalePrice)"></span
+                    >/unit
+                  </p>
+                  <div class="flex items-center justify-between gap-2 mt-3">
+                    <span class="text-[11px] text-stone-500"
+                      >Stok: <span x-text="product.stock"></span
+                    ></span>
+                    <button
+                      @click="addToCart(product, 1, 'b2c')"
+                      :disabled="product.stock < 1"
+                      class="px-3 py-1.5 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest disabled:opacity-40 transition"
+                    >
+                      + Cart
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+        <div
+          class="rounded-3xl bg-white border border-paw-sage p-6 sm:p-10 shadow-sm"
+        >
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-stone-100"
+          >
+            <div>
+              <span
+                class="px-3 py-1 rounded-full bg-paw-teal text-white text-[11px] font-bold uppercase tracking-wider"
+                >PawPals B2B Hub</span
+              >
+              <h2 class="text-xl sm:text-2xl font-extrabold text-paw-teal mt-2">
+                Pasokan Grosir untuk Pet Shop &amp; Bisnis Hewan
+              </h2>
+              <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                Harga bertingkat otomatis sesuai jumlah pembelian (MOQ
+                terjamin).
+              </p>
+            </div>
+            <button
+              @click="goToCatalogWholesale()"
+              class="px-5 py-3 rounded-2xl bg-paw-teal text-white text-xs sm:text-sm font-bold hover:bg-paw-forest transition shrink-0"
+            >
+              Jelajahi Produk B2B
+            </button>
+          </div>
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6"
+          >
+            <template
+              x-for="product in products.filter(p => p.isWholesale).slice(0, 4)"
+              :key="'b2b-' + product.id"
+            >
+              <div
+                @click="openProductDetail(product, 'b2b')"
+                class="p-4 rounded-2xl bg-paw-cream/70 border border-stone-200 hover:border-paw-teal cursor-pointer transition flex flex-col justify-between"
+              >
+                <div>
+                  <div class="flex items-center gap-3">
+                    <img
+                      :src="product.image"
+                      :alt="product.name"
+                      onerror="
+                        this.src =
+                          'https://placehold.co/200x200/F8F6F0/174C43?text=B2B'
+                      "
+                      class="w-16 h-16 rounded-xl object-cover shrink-0"
+                    />
+                    <div>
+                      <span
+                        class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-paw-orange text-paw-charcoal"
+                        >MOQ <span x-text="product.moq"></span
+                      ></span>
+                      <h4
+                        class="text-xs font-bold line-clamp-2 mt-1"
+                        x-text="product.name"
+                      ></h4>
+                    </div>
+                  </div>
+                  <div
+                    class="mt-3 p-2.5 rounded-xl bg-white border border-stone-100 space-y-1"
+                  >
+                    <div
+                      class="flex justify-between text-[11px] text-stone-500"
+                    >
+                      <span>Retail:</span
+                      ><span
+                        class="line-through"
+                        x-text="formatRupiah(product.discountPrice || product.retailPrice)"
+                      ></span>
+                    </div>
+                    <div
+                      class="flex justify-between text-xs font-extrabold text-paw-teal"
+                    >
+                      <span>Grosir Mulai:</span
+                      ><span
+                        x-text="formatRupiah(product.wholesalePrice)"
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  @click.stop="addToCart(product, product.moq, 'b2b')"
+                  class="mt-3 w-full py-2 rounded-xl bg-paw-forest text-white text-xs font-bold hover:bg-paw-teal transition"
+                >
+                  Beli Grosir (<span x-text="product.moq"></span> Unit)
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ CATALOG ============ -->
+    <div
+      x-show="activePage === 'catalog'"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"
+    >
+      <div class="flex items-center gap-2 text-xs text-stone-500 mb-4">
+        <button @click="navigate('home')" class="hover:text-paw-teal">
+          Home</button
+        ><span>/</span
+        ><span class="font-bold text-paw-teal">Katalog Produk</span>
+        <template x-if="filters.category !== 'All'"
+          ><span
+            >/
+            <span
+              class="font-bold text-paw-forest"
+              x-text="filters.category"
+            ></span></span
+        ></template>
+      </div>
+      <div class="flex flex-col lg:flex-row gap-6">
+        <aside class="hidden lg:block w-64 shrink-0 space-y-5">
+          <div
+            class="bg-white p-5 rounded-2xl border border-stone-200 space-y-5"
+          >
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-sm text-paw-teal">
+                Filter Produk
+              </h3>
+              <button
+                @click="resetFilters()"
+                class="text-xs font-semibold text-paw-forest hover:underline"
+              >
+                Reset
+              </button>
+            </div>
+            <label
+              class="flex items-center justify-between p-3 rounded-xl bg-paw-cream cursor-pointer"
+              ><span class="text-xs font-bold text-paw-teal"
+                >Hanya Produk Grosir B2B</span
+              ><input
+                type="checkbox"
+                x-model="filters.wholesaleOnly"
+                class="rounded text-paw-teal"
+            /></label>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+              >
+                Kategori
+              </h4>
+              <div class="space-y-1.5">
+                <button
+                  @click="filters.category = 'All'"
+                  class="block w-full text-left text-xs py-1.5 px-2.5 rounded-lg"
+                  :class="filters.category === 'All' ? 'bg-paw-teal text-white font-bold' : 'hover:bg-paw-cream'"
+                >
+                  Semua Kategori
+                </button>
+                <template x-for="cat in categories" :key="'f-' + cat.name"
+                  ><button
+                    @click="filters.category = cat.name"
+                    class="block w-full text-left text-xs py-1.5 px-2.5 rounded-lg"
+                    :class="filters.category === cat.name ? 'bg-paw-teal text-white font-bold' : 'hover:bg-paw-cream'"
+                    x-text="cat.name"
+                  ></button
+                ></template>
+              </div>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+              >
+                Jenis Hewan
+              </h4>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  @click="filters.pet = 'All'"
+                  class="px-2.5 py-1 rounded-lg text-xs border"
+                  :class="filters.pet === 'All' ? 'bg-paw-forest text-white border-paw-forest font-bold' : 'border-stone-200 hover:bg-paw-cream'"
+                >
+                  Semua
+                </button>
+                <template x-for="pet in petTypes" :key="'fp-' + pet.name"
+                  ><button
+                    @click="filters.pet = pet.name"
+                    class="px-2.5 py-1 rounded-lg text-xs border"
+                    :class="filters.pet === pet.name ? 'bg-paw-forest text-white border-paw-forest font-bold' : 'border-stone-200 hover:bg-paw-cream'"
+                    x-text="pet.name"
+                  ></button
+                ></template>
+              </div>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+              >
+                Harga (Rp)
+              </h4>
+              <div class="flex gap-2">
+                <input
+                  type="number"
+                  x-model.number="filters.minPrice"
+                  placeholder="Min"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs"
+                />
+                <input
+                  type="number"
+                  x-model.number="filters.maxPrice"
+                  placeholder="Max"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+              >
+                Rating Minimum
+              </h4>
+              <select
+                x-model.number="filters.minRating"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs"
+              >
+                <option :value="0">Semua Rating</option>
+                <option :value="4">★ 4.0+</option>
+                <option :value="4.5">★ 4.5+</option>
+                <option :value="4.8">★ 4.8+</option>
+              </select>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+              >
+                Toko
+              </h4>
+              <select
+                x-model="filters.store"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs"
+              >
+                <template x-for="s in uniqueStores" :key="'st-' + s"
+                  ><option :value="s" x-text="s"></option
+                ></template>
+              </select>
+            </div>
+          </div>
+        </aside>
+        <div class="flex-1">
+          <div
+            class="bg-white p-4 rounded-2xl border border-stone-200 mb-5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div>
+              <h1
+                class="text-lg sm:text-xl font-extrabold text-paw-teal"
+                x-text="filters.category === 'All' ? 'Semua Produk PawPals' : filters.category"
+              ></h1>
+              <p class="text-xs text-stone-500">
+                Menampilkan
+                <span
+                  class="font-bold text-paw-charcoal"
+                  x-text="filteredProducts.length"
+                ></span>
+                produk
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                @click="mobileFilterOpen = true"
+                class="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-paw-cream border border-stone-200 text-xs font-bold text-paw-teal"
+              >
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Filter
+              </button>
+              <select
+                x-model="filters.sort"
+                class="px-3.5 py-2 rounded-xl bg-paw-cream border border-stone-200 text-xs font-semibold focus:outline-none"
+              >
+                <option value="featured">Urutkan: Terpopuler</option>
+                <option value="newest">Terbaru</option>
+                <option value="best_seller">Terlaris</option>
+                <option value="rating">Rating Tertinggi</option>
+                <option value="price_asc">Harga: Terendah</option>
+                <option value="price_desc">Harga: Tertinggi</option>
+              </select>
+            </div>
+          </div>
+          <div
+            x-show="filteredProducts.length > 0"
+            class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5"
+          >
+            <template
+              x-for="product in filteredProducts"
+              :key="'cat-' + product.id"
+            >
+              <div
+                class="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden hover:shadow-md hover:border-paw-forest/50 transition flex flex-col"
+              >
+                <div
+                  @click="openProductDetail(product)"
+                  class="relative aspect-square bg-paw-cream overflow-hidden cursor-pointer"
+                >
+                  <img
+                    :src="product.image"
+                    :alt="product.name"
+                    onerror="
+                      this.src =
+                        'https://placehold.co/600x600/F8F6F0/174C43?text=PawPals'
+                    "
+                    class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                  <div class="absolute top-2.5 left-2.5 flex flex-col gap-1">
+                    <span
+                      x-show="product.isWholesale"
+                      class="px-2 py-0.5 rounded-lg bg-paw-teal text-white text-[10px] font-bold"
+                      >Grosir MOQ <span x-text="product.moq"></span
+                    ></span>
+                    <span
+                      x-show="product.discountPrice"
+                      class="px-2 py-0.5 rounded-lg bg-paw-orange text-paw-charcoal text-[10px] font-extrabold"
+                      >Sale</span
+                    >
+                  </div>
+                </div>
+                <div class="p-3.5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <p
+                      class="text-[11px] font-semibold text-paw-forest"
+                      x-text="product.brand"
+                    ></p>
+                    <h3
+                      @click="openProductDetail(product)"
+                      class="text-xs sm:text-sm font-bold line-clamp-2 mt-0.5 hover:text-paw-teal cursor-pointer"
+                      x-text="product.name"
+                    ></h3>
+                  </div>
+                  <div class="mt-3 pt-2.5 border-t border-stone-100">
+                    <p
+                      class="text-sm font-extrabold text-paw-teal"
+                      x-text="formatRupiah(product.discountPrice || product.retailPrice)"
+                    ></p>
+                    <p
+                      x-show="product.isWholesale"
+                      class="text-[11px] font-semibold text-amber-700"
+                    >
+                      Grosir:
+                      <span
+                        x-text="formatRupiah(product.wholesalePrice)"
+                      ></span>
+                    </p>
+                    <button
+                      @click="addToCart(product, 1, 'b2c')"
+                      class="mt-2.5 w-full py-2 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest transition"
+                    >
+                      + Tambah ke Keranjang
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div
+            x-show="filteredProducts.length === 0"
+            class="bg-white rounded-3xl p-12 text-center border border-stone-200"
+          >
+            <p class="text-4xl mb-3">🐾</p>
+            <h3 class="text-lg font-extrabold text-paw-teal">
+              Produk tidak ditemukan
+            </h3>
+            <p class="text-xs sm:text-sm text-stone-500 mt-1">
+              Coba ubah kata kunci atau reset filter.
+            </p>
+            <button
+              @click="resetFilters()"
+              class="mt-4 px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold"
+            >
+              Reset Filter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE FILTER -->
+    <div
+      x-show="mobileFilterOpen"
+      x-cloak
+      class="fixed inset-0 z-50 lg:hidden flex items-end bg-black/50"
+    >
+      <div
+        @click.away="mobileFilterOpen = false"
+        class="w-full bg-white rounded-t-3xl p-6 max-h-[85vh] overflow-y-auto space-y-5"
+      >
+        <div
+          class="flex items-center justify-between border-b border-stone-100 pb-3"
+        >
+          <h3 class="font-extrabold text-base text-paw-teal">Filter Katalog</h3>
+          <button
+            @click="mobileFilterOpen = false"
+            class="p-1.5 rounded-lg bg-paw-cream"
+          >
+            ✕
+          </button>
+        </div>
+        <label
+          class="flex items-center justify-between p-3 rounded-xl bg-paw-cream"
+          ><span class="text-xs font-bold text-paw-teal"
+            >Hanya Produk Grosir B2B</span
+          ><input type="checkbox" x-model="filters.wholesaleOnly"
+        /></label>
+        <div>
+          <p class="text-xs font-bold text-stone-400 uppercase mb-2">
+            Jenis Hewan
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              @click="filters.pet = 'All'"
+              class="px-3 py-1.5 rounded-xl text-xs border"
+              :class="filters.pet === 'All' ? 'bg-paw-teal text-white font-bold' : ''"
+            >
+              Semua
+            </button>
+            <template x-for="pet in petTypes" :key="'mp-' + pet.name"
+              ><button
+                @click="filters.pet = pet.name"
+                class="px-3 py-1.5 rounded-xl text-xs border"
+                :class="filters.pet === pet.name ? 'bg-paw-teal text-white font-bold' : ''"
+                x-text="pet.name"
+              ></button
+            ></template>
+          </div>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-stone-400 uppercase mb-2">
+            Kategori
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              @click="filters.category = 'All'"
+              class="p-2 rounded-xl text-xs border text-left"
+              :class="filters.category === 'All' ? 'bg-paw-teal text-white font-bold' : ''"
+            >
+              Semua
+            </button>
+            <template x-for="cat in categories" :key="'mc-' + cat.name"
+              ><button
+                @click="filters.category = cat.name"
+                class="p-2 rounded-xl text-xs border text-left"
+                :class="filters.category === cat.name ? 'bg-paw-teal text-white font-bold' : ''"
+                x-text="cat.name"
+              ></button
+            ></template>
+          </div>
+        </div>
+        <button
+          @click="mobileFilterOpen = false"
+          class="w-full py-3 rounded-2xl bg-paw-teal text-white font-bold text-sm"
+        >
+          Terapkan Filter
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ DETAIL ============ -->
+    <div
+      x-show="activePage === 'detail' && selectedProduct"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"
+    >
+      <button
+        @click="navigate('catalog')"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-paw-forest hover:underline mb-4"
+      >
+        ← Kembali ke Katalog
+      </button>
+      <template x-if="selectedProduct">
+        <div
+          class="bg-white rounded-3xl border border-stone-200 p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8"
+        >
+          <div class="lg:col-span-5 space-y-3">
+            <div
+              class="aspect-square rounded-2xl bg-paw-cream overflow-hidden border border-stone-100"
+            >
+              <img
+                :src="selectedProduct.image"
+                :alt="selectedProduct.name"
+                onerror="
+                  this.src =
+                    'https://placehold.co/600x600/F8F6F0/174C43?text=PawPals'
+                "
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <div
+              class="flex items-center justify-between p-3.5 rounded-2xl bg-paw-cream text-xs"
+            >
+              <span class="font-bold text-paw-teal flex items-center gap-1.5"
+                ><i data-lucide="store" class="w-4 h-4"></i
+                ><span x-text="selectedProduct.store"></span></span
+              ><span class="text-emerald-700 font-bold">✓ Terverifikasi</span>
+            </div>
+          </div>
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span
+                  class="px-2.5 py-1 rounded-lg bg-paw-sage/30 text-paw-teal text-xs font-bold"
+                  x-text="selectedProduct.category"
+                ></span>
+                <span
+                  class="px-2.5 py-1 rounded-lg bg-paw-cream text-xs font-semibold"
+                  x-text="'Untuk: ' + selectedProduct.pet"
+                ></span>
+                <span class="text-xs font-bold text-amber-500"
+                  >★ <span x-text="selectedProduct.rating"></span> (128
+                  Ulasan)</span
+                >
+              </div>
+              <h1
+                class="text-2xl sm:text-3xl font-extrabold"
+                x-text="selectedProduct.name"
+              ></h1>
+              <p class="text-xs text-stone-500 mt-1">
+                Brand:
+                <span
+                  class="font-bold text-paw-forest"
+                  x-text="selectedProduct.brand"
+                ></span>
+                • SKU: <span x-text="selectedProduct.sku"></span>
+              </p>
+            </div>
+            <div
+              class="p-1.5 rounded-2xl bg-paw-cream border border-stone-200 grid grid-cols-2 gap-1.5"
+            >
+              <button
+                @click="detailMode = 'b2c'; detailQty = 1"
+                class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition"
+                :class="detailMode === 'b2c' ? 'bg-paw-teal text-white shadow-sm' : 'text-paw-charcoal hover:bg-white/60'"
+              >
+                🛒 Beli Satuan (B2C Retail)
+              </button>
+              <button
+                @click="if(selectedProduct.isWholesale){ detailMode = 'b2b'; detailQty = selectedProduct.moq; } else { showToast('Produk ini hanya untuk retail B2C.', 'error'); }"
+                class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition"
+                :class="detailMode === 'b2b' ? 'bg-paw-teal text-white shadow-sm' : 'text-paw-charcoal hover:bg-white/60'"
+              >
+                📦 Beli Grosir (B2B Wholesale)
+              </button>
+            </div>
+            <div
+              class="p-5 rounded-2xl bg-paw-cream/70 border border-stone-200 space-y-4"
+            >
+              <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span
+                    class="text-xs font-semibold text-stone-500"
+                    x-text="detailMode === 'b2b' ? 'Harga Grosir Aktif:' : 'Harga Retail:'"
+                  ></span>
+                  <div
+                    class="text-2xl sm:text-3xl font-extrabold text-paw-teal"
+                    x-text="formatRupiah(computedDetailUnitPrice)"
+                  ></div>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs text-stone-500 block"
+                    >Total (<span x-text="detailQty"></span> unit):</span
+                  ><span
+                    class="text-lg sm:text-xl font-extrabold text-paw-forest"
+                    x-text="formatRupiah(computedDetailUnitPrice * detailQty)"
+                  ></span>
+                </div>
+              </div>
+              <template x-if="selectedProduct.isWholesale">
+                <div class="pt-3 border-t border-stone-200">
+                  <p class="text-xs font-bold text-paw-teal mb-2">
+                    Tabel Harga Bertingkat B2B (MOQ
+                    <span x-text="selectedProduct.moq"></span>):
+                  </p>
+                  <div class="grid grid-cols-3 gap-2">
+                    <template
+                      x-for="tier in selectedProduct.tiers"
+                      :key="tier.label"
+                    >
+                      <div
+                        @click="detailMode = 'b2b'; detailQty = tier.min"
+                        class="p-2.5 rounded-xl border cursor-pointer transition text-center"
+                        :class="detailQty >= tier.min && (tier.max === null || detailQty <= tier.max) && detailMode === 'b2b' ? 'bg-paw-teal text-white border-paw-teal' : 'bg-white border-stone-200 hover:border-paw-forest'"
+                      >
+                        <p
+                          class="text-[11px] font-semibold opacity-80"
+                          x-text="tier.label"
+                        ></p>
+                        <p
+                          class="text-xs sm:text-sm font-extrabold mt-0.5"
+                          x-text="formatRupiah(tier.price)"
+                        ></p>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+            </div>
+            <p
+              class="text-xs sm:text-sm text-stone-600 leading-relaxed"
+              x-text="selectedProduct.description"
+            ></p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <div
+                class="flex items-center border border-stone-300 rounded-2xl bg-white"
+              >
+                <button
+                  @click="decrementDetailQty()"
+                  class="px-4 py-3 font-bold text-paw-teal hover:bg-paw-cream rounded-l-2xl"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  x-model.number="detailQty"
+                  min="1"
+                  :max="selectedProduct.stock"
+                  class="w-16 text-center text-sm font-extrabold focus:outline-none"
+                />
+                <button
+                  @click="if(detailQty < selectedProduct.stock) detailQty++"
+                  class="px-4 py-3 font-bold text-paw-teal hover:bg-paw-cream rounded-r-2xl"
+                >
+                  +
+                </button>
+              </div>
+              <button
+                @click="addToCart(selectedProduct, detailQty, detailMode)"
+                class="flex-1 py-3.5 px-6 rounded-2xl bg-paw-teal text-white font-bold text-sm hover:bg-paw-forest transition shadow-sm"
+              >
+                + Masukkan Keranjang
+              </button>
+              <button
+                @click="buyNow(selectedProduct, detailQty, detailMode)"
+                class="py-3.5 px-6 rounded-2xl bg-paw-orange text-paw-charcoal font-bold text-sm hover:brightness-105 transition"
+              >
+                Beli Sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- ============ CHECKOUT ============ -->
+    <div
+      x-show="activePage === 'checkout'"
+      x-cloak
+      class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"
+    >
+      <h1 class="text-2xl font-extrabold text-paw-teal mb-6">
+        Checkout &amp; Pembayaran
+      </h1>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-5">
+          <div
+            class="bg-white p-5 rounded-2xl border border-stone-200 space-y-3"
+          >
+            <div class="flex items-center justify-between">
+              <h2
+                class="font-bold text-sm text-paw-teal flex items-center gap-2"
+              >
+                <i data-lucide="map-pin" class="w-4 h-4"></i> 1. Alamat
+                Pengiriman
+              </h2>
+              <button
+                @click="openAddressModal(selectedAddress)"
+                class="text-[11px] font-bold text-paw-forest hover:underline"
+              >
+                Ubah
+              </button>
+            </div>
+            <div
+              class="p-3.5 rounded-xl bg-paw-cream border border-paw-sage text-xs space-y-2"
+            >
+              <div>
+                <p
+                  class="font-extrabold"
+                  x-text="selectedAddress?.recipient + ' (' + selectedAddress?.phone + ')'"
+                ></p>
+                <p class="text-stone-600" x-text="selectedAddress?.detail"></p>
+              </div>
+              <template x-for="a in addresses" :key="'ad-' + a.id">
+                <label
+                  class="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    :value="a.id"
+                    x-model="checkoutForm.addressId"
+                    class="text-paw-teal"
+                  />
+                  <span class="text-[11px]"
+                    ><strong x-text="a.label"></strong> —
+                    <span x-text="a.recipient"></span
+                  ></span>
+                </label>
+              </template>
+              <button
+                @click="openAddressModal()"
+                class="text-[11px] font-bold text-paw-forest hover:underline"
+              >
+                + Tambah Alamat
+              </button>
+            </div>
+          </div>
+          <div
+            class="bg-white p-5 rounded-2xl border border-stone-200 space-y-3"
+          >
+            <h2 class="font-bold text-sm text-paw-teal flex items-center gap-2">
+              <i data-lucide="truck" class="w-4 h-4"></i> 2. Metode Pengiriman
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                @click="checkoutForm.courier = 'PawExpress Reguler'; checkoutForm.shippingCost = 15000"
+                class="p-3.5 rounded-xl border cursor-pointer flex items-center justify-between text-xs"
+                :class="checkoutForm.shippingCost === 15000 ? 'border-paw-teal bg-paw-cream font-bold' : 'border-stone-200'"
+                ><span>PawExpress Reguler</span
+                ><span class="text-paw-teal">Rp 15.000</span></label
+              >
+              <label
+                @click="checkoutForm.courier = 'PawCargo Grosir'; checkoutForm.shippingCost = 35000"
+                class="p-3.5 rounded-xl border cursor-pointer flex items-center justify-between text-xs"
+                :class="checkoutForm.shippingCost === 35000 ? 'border-paw-teal bg-paw-cream font-bold' : 'border-stone-200'"
+                ><span>PawCargo (Grosir)</span
+                ><span class="text-paw-teal">Rp 35.000</span></label
+              >
+            </div>
+          </div>
+          <div
+            class="bg-white p-5 rounded-2xl border border-stone-200 space-y-3"
+          >
+            <h2 class="font-bold text-sm text-paw-teal flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4"></i> 3. Metode
+              Pembayaran
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <button
+                type="button"
+                @click="checkoutForm.paymentMethod = 'QRIS Instant'"
+                class="p-3 rounded-xl border font-bold text-left"
+                :class="checkoutForm.paymentMethod === 'QRIS Instant' ? 'border-paw-teal bg-paw-teal text-white' : 'border-stone-200'"
+              >
+                QRIS Instant
+              </button>
+              <button
+                type="button"
+                @click="checkoutForm.paymentMethod = 'Virtual Account BCA'"
+                class="p-3 rounded-xl border font-bold text-left"
+                :class="checkoutForm.paymentMethod === 'Virtual Account BCA' ? 'border-paw-teal bg-paw-teal text-white' : 'border-stone-200'"
+              >
+                Virtual Account
+              </button>
+              <button
+                type="button"
+                @click="checkoutForm.paymentMethod = 'Transfer Bank'"
+                class="p-3 rounded-xl border font-bold text-left"
+                :class="checkoutForm.paymentMethod === 'Transfer Bank' ? 'border-paw-teal bg-paw-teal text-white' : 'border-stone-200'"
+              >
+                Transfer Bank
+              </button>
+              <button
+                type="button"
+                @click="checkoutForm.paymentMethod = 'E-Wallet'"
+                class="p-3 rounded-xl border font-bold text-left"
+                :class="checkoutForm.paymentMethod === 'E-Wallet' ? 'border-paw-teal bg-paw-teal text-white' : 'border-stone-200'"
+              >
+                E-Wallet
+              </button>
+              <button
+                type="button"
+                @click="checkoutForm.paymentMethod = 'COD'"
+                class="p-3 rounded-xl border font-bold text-left"
+                :class="checkoutForm.paymentMethod === 'COD' ? 'border-paw-teal bg-paw-teal text-white' : 'border-stone-200'"
+              >
+                COD (Bayar di Tempat)
+              </button>
+            </div>
+            <div
+              x-show="checkoutForm.paymentMethod === 'QRIS Instant'"
+              x-cloak
+              class="p-4 rounded-2xl border border-paw-sage bg-paw-cream/60 flex flex-col sm:flex-row items-center gap-4"
+            >
+              <div
+                id="demoQrisCanvas"
+                x-effect="checkoutForm.paymentMethod === 'QRIS Instant' && renderDemoQr()"
+                class="w-44 h-44 bg-white rounded-xl border border-stone-200 p-2 flex items-center justify-center"
+              ></div>
+              <div class="text-center sm:text-left">
+                <h3 class="font-extrabold text-paw-teal">QRIS Demo</h3>
+                <p class="text-xs text-stone-600 mt-1">Pindai kode simulasi.</p>
+                <p
+                  class="text-xs font-bold mt-2"
+                  x-text="'Kode: ' + paymentReference"
+                ></p>
+                <p
+                  x-show="qrRenderError"
+                  x-text="qrRenderError"
+                  class="text-xs text-red-700 mt-2"
+                ></p>
+                <p class="text-[11px] text-amber-800 font-semibold mt-3">
+                  Simulasi saja, bukan QRIS asli.
+                </p>
+              </div>
+            </div>
+            <div
+              x-show="checkoutForm.paymentMethod === 'Virtual Account BCA'"
+              x-cloak
+              class="p-4 rounded-2xl border border-paw-sage bg-paw-cream/60"
+            >
+              <h3 class="font-extrabold text-paw-teal">
+                Virtual Account BCA (Demo)
+              </h3>
+              <p
+                class="text-lg font-extrabold tracking-wider mt-2 break-all"
+                x-text="virtualAccountNumber"
+              ></p>
+              <p class="text-[11px] text-amber-800 font-semibold mt-2">
+                Nomor dummy.
+              </p>
+            </div>
+            <div
+              x-show="checkoutForm.paymentMethod === 'Transfer Bank'"
+              x-cloak
+              class="p-4 rounded-2xl border border-paw-sage bg-paw-cream/60"
+            >
+              <h3 class="font-extrabold text-paw-teal">
+                Rekening Transfer (Demo)
+              </h3>
+              <dl
+                class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm mt-3"
+              >
+                <dt class="text-stone-500">Bank</dt>
+                <dd class="font-bold">Bank Demo</dd>
+                <dt class="text-stone-500">No. Rek</dt>
+                <dd class="font-bold">000000000000</dd>
+                <dt class="text-stone-500">A/N</dt>
+                <dd class="font-bold">Nabila Indah Kurniadi</dd>
+              </dl>
+            </div>
+            <div
+              x-show="checkoutForm.paymentMethod === 'E-Wallet'"
+              x-cloak
+              class="p-4 rounded-2xl border border-paw-sage bg-paw-cream/60"
+            >
+              <h3 class="font-extrabold text-paw-teal">E-Wallet (Demo)</h3>
+              <p class="text-sm text-stone-600 mt-2">
+                Pilih: GoPay / OVO / DANA / ShopeePay (simulasi).
+              </p>
+            </div>
+            <div
+              x-show="checkoutForm.paymentMethod === 'COD'"
+              x-cloak
+              class="p-4 rounded-2xl border border-paw-sage bg-paw-cream/60"
+            >
+              <h3 class="font-extrabold text-paw-teal">
+                COD (Bayar di Tempat)
+              </h3>
+              <p class="text-sm text-stone-600 mt-2">
+                Bayar tunai saat paket diterima. Status:
+                <strong>Belum Bayar</strong> sampai kurir konfirmasi.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-5">
+          <div
+            class="bg-white p-5 rounded-2xl border border-stone-200 space-y-4 sticky top-24"
+          >
+            <h3 class="font-extrabold text-base text-paw-teal">
+              Ringkasan Pesanan
+            </h3>
+            <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              <template x-for="item in cart" :key="'chk-' + item.product.id">
+                <div
+                  class="flex justify-between items-start text-xs gap-2 pb-2 border-b border-stone-100"
+                >
+                  <div>
+                    <p class="font-bold" x-text="item.product.name"></p>
+                    <p class="text-stone-500">
+                      <span x-text="item.qty"></span>x •
+                      <span
+                        class="uppercase font-bold text-paw-forest"
+                        x-text="getCartItemMode(item)"
+                      ></span>
+                    </p>
+                  </div>
+                  <span
+                    class="font-bold text-paw-teal shrink-0"
+                    x-text="formatRupiah(getCartItemUnitPrice(item) * item.qty)"
+                  ></span>
+                </div>
+              </template>
+            </div>
+            <div class="space-y-1.5 text-xs pt-2">
+              <div class="flex justify-between text-stone-600">
+                <span>Subtotal</span
+                ><span
+                  class="font-bold"
+                  x-text="formatRupiah(cartSubtotal)"
+                ></span>
+              </div>
+              <div class="flex justify-between text-stone-600">
+                <span>Ongkir</span
+                ><span
+                  class="font-bold"
+                  x-text="formatRupiah(checkoutForm.shippingCost)"
+                ></span>
+              </div>
+              <div class="pt-2 border-t border-stone-100 space-y-1.5">
+                <p class="text-[11px] font-bold text-paw-teal">
+                  Punya voucher?
+                </p>
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    x-model="checkoutForm.voucherCode"
+                    placeholder="Kode voucher"
+                    class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:border-paw-teal"
+                  />
+                  <button
+                    @click="if(checkoutVoucher){ showToast('Voucher ' + checkoutVoucher.code + ' diterapkan: -' + formatRupiah(checkoutDiscount)); } else { showToast('Kode voucher tidak valid.','error'); }"
+                    class="px-3 py-2 rounded-xl bg-paw-teal text-white text-xs font-bold"
+                  >
+                    Pakai
+                  </button>
+                </div>
+                <div
+                  x-show="checkoutDiscount > 0"
+                  class="flex justify-between text-emerald-700 font-bold"
+                >
+                  <span>Diskon</span
+                  ><span x-text="'-' + formatRupiah(checkoutDiscount)"></span>
+                </div>
+              </div>
+              <div
+                class="flex justify-between text-base font-extrabold text-paw-teal pt-2 border-t border-stone-200"
+              >
+                <span>Total</span
+                ><span x-text="formatRupiah(checkoutTotal)"></span>
+              </div>
+            </div>
+            <button
+              @click="submitCheckout()"
+              class="w-full py-3.5 rounded-2xl bg-paw-orange text-paw-charcoal font-extrabold text-sm hover:brightness-105 transition shadow-sm"
+            >
+              Konfirmasi &amp; Bayar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ACCOUNT ============ -->
+    <div
+      x-show="activePage === 'account'"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"
+    >
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <aside
+          class="lg:col-span-3 bg-white p-4 rounded-2xl border border-stone-200 h-fit space-y-1"
+        >
+          <div
+            class="p-3 mb-2 rounded-xl bg-paw-cream border border-paw-sage/50 text-center"
+          >
+            <p class="text-[11px] font-bold text-paw-forest uppercase">
+              Member Tier
+            </p>
+            <p
+              class="text-lg font-extrabold text-paw-teal"
+              x-text="memberData.tier"
+            ></p>
+            <p class="text-xs text-stone-600">
+              Poin: <strong x-text="memberData.points"></strong>
+            </p>
+          </div>
+          <button
+            @click="accountTab = 'orders'"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold"
+            :class="accountTab === 'orders' ? 'bg-paw-teal text-white' : 'hover:bg-paw-cream'"
+          >
+            📦 Pesanan Saya (<span x-text="orders.length"></span>)
+          </button>
+          <button
+            @click="accountTab = 'pets'"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold"
+            :class="accountTab === 'pets' ? 'bg-paw-teal text-white' : 'hover:bg-paw-cream'"
+          >
+            🐶 Profil Hewan
+          </button>
+          <button
+            @click="accountTab = 'wishlist'"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold"
+            :class="accountTab === 'wishlist' ? 'bg-paw-teal text-white' : 'hover:bg-paw-cream'"
+          >
+            ❤️ Wishlist (<span x-text="wishlist.length"></span>)
+          </button>
+          <button
+            @click="accountTab = 'voucher'"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold"
+            :class="accountTab === 'voucher' ? 'bg-paw-teal text-white' : 'hover:bg-paw-cream'"
+          >
+            🎟️ Voucher Saya
+          </button>
+        </aside>
+        <div class="lg:col-span-9 space-y-4">
+          <div
+            x-show="accountTab === 'orders' || accountTab === 'overview'"
+            class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 space-y-4"
+          >
+            <h2 class="text-lg font-extrabold text-paw-teal">Pesanan Saya</h2>
+            <div class="flex flex-wrap gap-1.5 border-b border-stone-100 pb-3">
+              <template x-for="t in memberOrderTabs" :key="'mt-' + t"
+                ><button
+                  @click="accountTab = 'orders'"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-stone-200 hover:bg-paw-cream"
+                >
+                  <span x-text="t"></span></button
+              ></template>
+            </div>
+            <template x-if="orders.length === 0"
+              ><p class="text-xs text-stone-500 py-6 text-center">
+                Belum ada pesanan.
+              </p></template
+            >
+            <template x-for="ord in orders" :key="'mo-' + ord.id">
+              <div
+                class="p-4 rounded-2xl bg-paw-cream/70 border border-stone-200 space-y-2"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span
+                      class="text-xs font-extrabold text-paw-teal"
+                      x-text="ord.id"
+                    ></span
+                    ><span
+                      class="text-[11px] text-stone-500 ml-2"
+                      x-text="ord.date"
+                    ></span>
+                  </div>
+                  <span
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border"
+                    :class="orderStatusClass(ord.status)"
+                    x-text="ord.status"
+                  ></span>
+                </div>
+                <p class="text-xs text-stone-600" x-text="ord.summary"></p>
+                <div
+                  class="flex items-center justify-between pt-2 border-t border-stone-200/80 text-xs"
+                >
+                  <span class="text-stone-500"
+                    >Metode: <strong x-text="ord.payment"></strong></span
+                  ><span
+                    class="font-extrabold text-paw-teal text-sm"
+                    x-text="formatRupiah(ord.total)"
+                  ></span>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button
+                    x-show="ord.status === 'Dikirim'"
+                    @click="confirmOrderReceived(ord)"
+                    class="px-3 py-1.5 rounded-lg bg-paw-teal text-white text-[11px] font-bold"
+                  >
+                    Pesanan Diterima
+                  </button>
+                  <button
+                    x-show="ord.status === 'Selesai'"
+                    @click="requestReturn(ord)"
+                    class="px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 text-[11px] font-bold"
+                  >
+                    Ajukan Retur
+                  </button>
+                  <button
+                    @click="printInvoice(ord)"
+                    class="px-3 py-1.5 rounded-lg border border-stone-200 text-[11px] font-bold"
+                  >
+                    Invoice
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div
+            x-show="accountTab === 'pets'"
+            class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-extrabold text-paw-teal">
+                Profil Hewan (My Pet)
+              </h2>
+              <button
+                @click="addSamplePet()"
+                class="px-3.5 py-2 rounded-xl bg-paw-teal text-white text-xs font-bold"
+              >
+                + Tambah Anabul
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <template x-for="pet in myPets" :key="pet.name">
+                <div
+                  class="p-4 rounded-2xl bg-paw-cream border border-paw-sage flex items-center gap-4"
+                >
+                  <div
+                    class="w-12 h-12 rounded-2xl bg-paw-teal text-white text-2xl flex items-center justify-center"
+                    x-text="pet.emoji"
+                  ></div>
+                  <div>
+                    <h4 class="font-extrabold text-sm" x-text="pet.name"></h4>
+                    <p
+                      class="text-xs text-stone-600"
+                      x-text="pet.breed + ' • ' + pet.age"
+                    ></p>
+                    <span
+                      class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded bg-white text-paw-forest"
+                      x-text="pet.diet"
+                    ></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+          <div
+            x-show="accountTab === 'wishlist'"
+            class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200"
+          >
+            <h2 class="text-lg font-extrabold text-paw-teal mb-4">
+              Wishlist Saya
+            </h2>
+            <div
+              x-show="wishlist.length === 0"
+              class="text-xs text-stone-500 py-6 text-center"
+            >
+              Belum ada produk di wishlist.
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <template x-for="wid in wishlist" :key="'w-' + wid">
+                <template x-if="products.find(p => p.id === wid)">
+                  <div
+                    class="p-3.5 rounded-2xl border border-stone-200 flex items-center justify-between gap-3"
+                  >
+                    <div class="flex items-center gap-3">
+                      <img
+                        :src="products.find(p => p.id === wid).image"
+                        class="w-14 h-14 rounded-xl object-cover"
+                      />
+                      <div>
+                        <p
+                          class="text-xs font-bold line-clamp-2"
+                          x-text="products.find(p => p.id === wid).name"
+                        ></p>
+                        <p
+                          class="text-xs font-extrabold text-paw-teal mt-0.5"
+                          x-text="formatRupiah(products.find(p => p.id === wid).retailPrice)"
+                        ></p>
+                      </div>
+                    </div>
+                    <button
+                      @click="addToCart(products.find(p => p.id === wid), 1, 'b2c')"
+                      class="px-3 py-2 rounded-xl bg-paw-teal text-white text-xs font-bold shrink-0"
+                    >
+                      + Cart
+                    </button>
+                  </div>
+                </template>
+              </template>
+            </div>
+          </div>
+          <div
+            x-show="accountTab === 'voucher'"
+            class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200"
+          >
+            <h2 class="text-lg font-extrabold text-paw-teal mb-4">
+              Voucher Saya
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <template x-for="v in memberData.vouchers" :key="v.code">
+                <div
+                  class="p-4 rounded-2xl border-2 border-dashed border-paw-orange bg-amber-50 flex items-center justify-between"
+                >
+                  <div>
+                    <p
+                      class="text-sm font-extrabold text-paw-teal"
+                      x-text="v.code"
+                    ></p>
+                    <p
+                      class="text-[11px] text-stone-600 mt-0.5"
+                      x-text="v.type === 'percent' ? v.value + '% off' : 'Potongan ' + formatRupiah(v.value)"
+                    ></p>
+                    <p class="text-[10px] text-stone-500">
+                      Min. belanja
+                      <span x-text="formatRupiah(v.minSpend)"></span>
+                    </p>
+                  </div>
+                  <button
+                    @click="copyVoucher(v.code)"
+                    class="px-3 py-1.5 rounded-lg bg-paw-orange text-paw-charcoal text-[11px] font-bold"
+                  >
+                    Salin
+                  </button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SELLER ============ -->
+    <div
+      x-show="activePage === 'seller'"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6"
+    >
+      <div
+        class="flex flex-wrap items-center justify-between gap-4 bg-paw-teal text-white p-6 rounded-3xl"
+      >
+        <div>
+          <span
+            class="text-xs font-bold text-paw-orange uppercase tracking-wider"
+            >Seller Workspace • Model Seller</span
+          >
+          <h1 class="text-xl sm:text-2xl font-extrabold mt-1">
+            PawPals Official Supply Store
+          </h1>
+        </div>
+        <button
+          @click="sellerAddModal = true"
+          class="px-4 py-2.5 rounded-xl bg-paw-orange text-paw-charcoal font-extrabold text-xs sm:text-sm hover:brightness-105"
+        >
+          + Tambah Produk
+        </button>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Total Penjualan</p>
+          <p
+            class="text-lg font-extrabold text-paw-teal mt-1"
+            x-text="formatRupiah(incomingOrders.filter(o => o.status === 'Selesai').reduce((s,o) => s + o.total, 0))"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Pesanan Masuk</p>
+          <p
+            class="text-lg font-extrabold text-paw-forest mt-1"
+            x-text="incomingOrders.length + ' Order'"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Produk Katalog</p>
+          <p
+            class="text-lg font-extrabold mt-1"
+            x-text="products.length + ' SKU'"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Pesanan Baru</p>
+          <p
+            class="text-lg font-extrabold text-blue-600 mt-1"
+            x-text="newOrderCount + ' Baru'"
+          ></p>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl border border-stone-200 overflow-hidden">
+        <div
+          class="p-5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2
+              class="text-base sm:text-lg font-extrabold text-paw-teal flex items-center gap-2"
+            >
+              <i data-lucide="inbox" class="w-5 h-5"></i> Kelola Pesanan Masuk
+              <span
+                x-show="newOrderCount > 0"
+                class="px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold"
+                x-text="newOrderCount + ' baru'"
+              ></span>
+            </h2>
+            <p class="text-xs text-stone-500">
+              Proses pesanan pembeli sesuai alur status.
+            </p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <input
+              type="text"
+              x-model="orderSearch"
+              placeholder="Cari ID / nama pembeli..."
+              class="w-full pl-3 pr-9 py-2 rounded-xl bg-paw-cream border border-stone-200 text-xs focus:outline-none focus:border-paw-teal"
+            /><i
+              data-lucide="search"
+              class="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-stone-400"
+            ></i>
+          </div>
+        </div>
+        <div class="border-b border-stone-200 overflow-x-auto">
+          <div class="flex items-center gap-1 px-3 min-w-max">
+            <template x-for="tab in orderTabs" :key="'ot-' + tab">
+              <button
+                @click="orderTab = tab"
+                class="px-3.5 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition"
+                :class="orderTab === tab ? 'border-paw-teal text-paw-teal' : 'border-transparent text-stone-500 hover:text-paw-teal'"
+              >
+                <span x-text="tab"></span
+                ><span
+                  class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold"
+                  :class="orderTab === tab ? 'bg-paw-teal text-white' : 'bg-paw-cream text-paw-charcoal'"
+                  x-text="orderTabCount(tab)"
+                ></span>
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5 space-y-4">
+          <div x-show="filteredOrders.length === 0" class="text-center py-12">
+            <p class="text-4xl mb-3">📭</p>
+            <p class="text-sm font-bold text-paw-charcoal">
+              Tidak ada pesanan di tab ini
+            </p>
+            <p class="text-xs text-stone-500 mt-1">
+              Coba ubah tab status atau kata kunci pencarian.
+            </p>
+          </div>
+          <template x-for="order in filteredOrders" :key="'ord-' + order.id">
+            <div
+              class="rounded-2xl border border-stone-200 overflow-hidden hover:shadow-sm transition"
+            >
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-paw-cream/60 border-b border-stone-200"
+              >
+                <div class="flex items-center gap-3 flex-wrap">
+                  <span
+                    class="text-xs font-extrabold text-paw-teal"
+                    x-text="order.id"
+                  ></span>
+                  <span
+                    class="text-[11px] text-stone-500"
+                    x-text="order.date"
+                  ></span>
+                  <span
+                    class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase"
+                    :class="order.type === 'B2B' ? 'bg-paw-teal text-white' : 'bg-paw-sage/40 text-paw-teal'"
+                    x-text="order.type"
+                  ></span>
+                  <span
+                    class="px-2 py-0.5 rounded-full border text-[10px] font-bold"
+                    :class="orderStatusClass(order.status)"
+                    x-text="order.status"
+                  ></span>
+                </div>
+                <span class="text-[11px] text-stone-500"
+                  >Metode:
+                  <strong
+                    class="text-paw-charcoal"
+                    x-text="order.payment"
+                  ></strong
+                ></span>
+              </div>
+              <div class="p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-4 space-y-1 text-xs">
+                  <p
+                    class="font-extrabold text-paw-charcoal flex items-center gap-1.5"
+                  >
+                    <i
+                      data-lucide="user"
+                      class="w-3.5 h-3.5 text-paw-forest"
+                    ></i
+                    ><span x-text="order.buyer"></span>
+                  </p>
+                  <p class="text-stone-500 flex items-start gap-1.5">
+                    <i
+                      data-lucide="map-pin"
+                      class="w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-400"
+                    ></i
+                    ><span x-text="order.address" class="line-clamp-2"></span>
+                  </p>
+                  <p class="text-stone-500 flex items-center gap-1.5">
+                    <i
+                      data-lucide="phone"
+                      class="w-3.5 h-3.5 text-stone-400"
+                    ></i
+                    ><span x-text="order.phone"></span>
+                  </p>
+                  <p class="text-stone-500 flex items-center gap-1.5">
+                    <i
+                      data-lucide="truck"
+                      class="w-3.5 h-3.5 text-stone-400"
+                    ></i
+                    ><span x-text="order.courier"></span>
+                  </p>
+                  <p
+                    x-show="order.trackingNo"
+                    class="text-[11px] font-bold text-paw-forest"
+                  >
+                    Resi: <span x-text="order.trackingNo"></span>
+                  </p>
+                </div>
+                <div class="md:col-span-5 space-y-1.5">
+                  <template
+                    x-for="(it, i) in order.items"
+                    :key="'it-' + order.id + '-' + i"
+                  >
+                    <div
+                      class="flex items-center justify-between text-xs gap-2"
+                    >
+                      <span
+                        class="text-paw-charcoal line-clamp-1 flex-1"
+                        x-text="it.name"
+                      ></span
+                      ><span class="text-stone-500 shrink-0"
+                        ><span x-text="it.qty"></span>x</span
+                      ><span
+                        class="font-bold text-paw-teal shrink-0 w-24 text-right"
+                        x-text="formatRupiah(it.price * it.qty)"
+                      ></span>
+                    </div>
+                  </template>
+                  <div
+                    class="pt-2 border-t border-stone-100 flex justify-between text-xs"
+                  >
+                    <span class="text-stone-500">Total Bayar</span
+                    ><span
+                      class="font-extrabold text-paw-teal"
+                      x-text="formatRupiah(order.total)"
+                    ></span>
+                  </div>
+                </div>
+                <div class="md:col-span-3 flex flex-col gap-2 justify-center">
+                  <button
+                    @click="openOrderDetail(order)"
+                    class="w-full py-2 rounded-xl border border-stone-200 text-paw-charcoal text-xs font-bold hover:bg-paw-cream transition"
+                  >
+                    Detail Pesanan
+                  </button>
+                  <button
+                    x-show="['Baru','Perlu Dikirim','Dikirim','Retur'].includes(order.status)"
+                    @click="handleOrderAction(order)"
+                    class="w-full py-2 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest transition"
+                  >
+                    <span x-text="orderActionLabel(order.status)"></span>
+                  </button>
+                  <button
+                    x-show="order.status === 'Baru'"
+                    @click="cancelOrder(order)"
+                    class="w-full py-2 rounded-xl border border-red-200 text-red-700 text-xs font-bold hover:bg-red-50 transition"
+                  >
+                    Batalkan
+                  </button>
+                  <button
+                    x-show="['Perlu Dikirim','Dikirim'].includes(order.status)"
+                    @click="printInvoice(order)"
+                    class="w-full py-2 rounded-xl border border-stone-200 text-paw-charcoal text-xs font-bold hover:bg-paw-cream transition"
+                  >
+                    Cetak Resi
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+        <div class="p-4 border-b border-stone-200">
+          <h2 class="font-extrabold text-paw-teal text-sm sm:text-base">
+            Manajemen Produk
+          </h2>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead
+            class="bg-paw-cream text-paw-teal uppercase font-bold border-b border-stone-200"
+          >
+            <tr>
+              <th class="p-4">Produk</th>
+              <th class="p-4">Retail</th>
+              <th class="p-4">Grosir (MOQ)</th>
+              <th class="p-4">Stok</th>
+              <th class="p-4">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            <template x-for="p in products" :key="'sel-' + p.id">
+              <tr>
+                <td class="p-4 font-bold" x-text="p.name"></td>
+                <td class="p-4" x-text="formatRupiah(p.retailPrice)"></td>
+                <td class="p-4">
+                  <span
+                    x-show="p.isWholesale"
+                    class="text-paw-forest font-bold"
+                    x-text="formatRupiah(p.wholesalePrice) + ' (Min ' + p.moq + ')'"
+                  ></span
+                  ><span x-show="!p.isWholesale" class="text-stone-400"
+                    >Non-B2B</span
+                  >
+                </td>
+                <td
+                  class="p-4 font-extrabold"
+                  :class="p.stock < 15 ? 'text-red-600' : 'text-paw-teal'"
+                  x-text="p.stock + ' unit'"
+                ></td>
+                <td class="p-4 flex gap-1">
+                  <button
+                    @click="adjustStock(p, 10)"
+                    class="px-2.5 py-1 rounded-lg bg-paw-cream hover:bg-paw-sage/40 text-paw-teal font-bold"
+                  >
+                    +10
+                  </button>
+                  <button
+                    @click="adjustStock(p, -10)"
+                    class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold"
+                  >
+                    -10
+                  </button>
+                  <button
+                    @click="deleteSellerProduct(p.id)"
+                    class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold"
+                  >
+                    Hapus
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ AFFILIATE ============ -->
+    <div
+      x-show="activePage === 'affiliate'"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6"
+    >
+      <div
+        class="bg-gradient-to-r from-amber-500 to-orange-500 text-white p-6 rounded-3xl"
+      >
+        <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold"
+          >MODEL AFFILIATE • Komisi 5%</span
+        >
+        <h1 class="text-xl sm:text-2xl font-extrabold mt-2">
+          Dashboard Affiliate
+        </h1>
+        <p class="text-xs text-white/90 mt-1">
+          Bagikan link, dapatkan komisi otomatis dari transaksi B2C & B2B.
+        </p>
+        <div
+          class="flex items-center gap-2 bg-white/15 p-2.5 rounded-2xl border border-white/20 mt-4 max-w-md"
+        >
+          <input
+            type="text"
+            readonly
+            :value="`https://pawpals.id/?ref=${affiliateData.code}`"
+            class="bg-transparent text-xs font-bold flex-1 focus:outline-none"
+          />
+          <button
+            @click="copyReferralLink()"
+            class="px-3.5 py-2 rounded-xl bg-white text-paw-teal text-xs font-bold"
+          >
+            Salin
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Total Klik</p>
+          <p
+            class="text-2xl font-extrabold text-paw-teal mt-1"
+            x-text="affiliateData.clicks"
+          ></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Transaksi</p>
+          <p
+            class="text-2xl font-extrabold text-paw-forest mt-1"
+            x-text="affiliateData.orders"
+          ></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Komisi Siap Cair</p>
+          <p
+            class="text-2xl font-extrabold text-amber-600 mt-1"
+            x-text="formatRupiah(affiliateData.commission)"
+          ></p>
+          <p class="text-[11px] text-stone-500">
+            Pending:
+            <span x-text="formatRupiah(affiliateData.pendingCommission)"></span>
+          </p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Konversi</p>
+          <p
+            class="text-2xl font-extrabold mt-1"
+            x-text="((affiliateData.orders/affiliateData.clicks)*100).toFixed(1) + '%'"
+          ></p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+        <div
+          class="p-4 border-b border-stone-200 flex items-center justify-between"
+        >
+          <h2 class="font-extrabold text-paw-teal">Riwayat Komisi</h2>
+          <button
+            @click="withdrawCommission()"
+            class="px-4 py-2 rounded-xl bg-paw-orange text-paw-charcoal text-xs font-bold"
+          >
+            Tarik Komisi
+          </button>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-paw-cream text-paw-teal uppercase font-bold">
+            <tr>
+              <th class="p-3">Tanggal</th>
+              <th class="p-3">Order ID</th>
+              <th class="p-3">Tipe</th>
+              <th class="p-3">Nilai Order</th>
+              <th class="p-3">Komisi 5%</th>
+              <th class="p-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            <template x-for="(h, i) in affiliateData.history" :key="'aff-' + i">
+              <tr>
+                <td class="p-3" x-text="h.date"></td>
+                <td class="p-3 font-bold" x-text="h.orderId"></td>
+                <td class="p-3">
+                  <span
+                    class="px-2 py-0.5 rounded font-bold"
+                    :class="h.type === 'B2B' ? 'bg-paw-teal text-white' : 'bg-paw-sage/30 text-paw-teal'"
+                    x-text="h.type"
+                  ></span>
+                </td>
+                <td class="p-3" x-text="formatRupiah(h.value)"></td>
+                <td
+                  class="p-3 font-extrabold text-amber-600"
+                  x-text="formatRupiah(h.value * 0.05)"
+                ></td>
+                <td class="p-3">
+                  <span
+                    class="font-bold"
+                    :class="h.status === 'Cair' || h.status === 'Approved' ? 'text-emerald-600' : 'text-amber-600'"
+                    x-text="h.status"
+                  ></span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ ADMIN (REKONSTRUKSI) ============ -->
+    <div
+      x-show="activePage === 'admin'"
+      x-cloak
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6"
+    >
+      <div
+        class="bg-paw-charcoal text-white p-6 rounded-3xl flex flex-wrap items-center justify-between gap-4"
+      >
+        <div>
+          <span class="text-xs font-bold text-paw-orange uppercase"
+            >Administrator Ecosystem</span
+          >
+          <h1 class="text-xl sm:text-2xl font-extrabold mt-1">
+            PawPals Platform Governance
+          </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span
+            class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold"
+            >● Sistem Normal</span
+          >
+          <button
+            @click="openAdminProductModal()"
+            class="px-4 py-2.5 rounded-xl bg-paw-orange text-paw-charcoal font-extrabold text-xs sm:text-sm"
+          >
+            + Input Produk
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">GMV Platform</p>
+          <p
+            class="text-lg font-extrabold text-paw-teal mt-1"
+            x-text="formatRupiah(incomingOrders.reduce((s,o) => s + o.total, 0))"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Total Pengguna</p>
+          <p
+            class="text-lg font-extrabold text-paw-forest mt-1"
+            x-text="users.length"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Seller Terverifikasi</p>
+          <p
+            class="text-lg font-extrabold mt-1"
+            x-text="users.filter(u => u.role === 'seller').length"
+          ></p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <p class="text-xs text-stone-500">Total SKU</p>
+          <p
+            class="text-lg font-extrabold text-amber-600 mt-1"
+            x-text="products.length"
+          ></p>
+        </div>
+      </div>
+      <!-- Manajemen Pengguna -->
+      <div class="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+        <div class="p-4 border-b border-stone-200">
+          <h2 class="font-extrabold text-paw-teal text-sm sm:text-base">
+            Manajemen Pengguna
+          </h2>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-paw-cream text-paw-teal uppercase font-bold">
+            <tr>
+              <th class="p-3">Nama</th>
+              <th class="p-3">Username</th>
+              <th class="p-3">Email</th>
+              <th class="p-3">Role</th>
+              <th class="p-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            <template x-for="u in users" :key="'au-' + u.id">
+              <tr>
+                <td class="p-3 font-bold" x-text="u.name"></td>
+                <td class="p-3" x-text="u.username"></td>
+                <td class="p-3" x-text="u.email"></td>
+                <td class="p-3">
+                  <span
+                    class="px-2 py-0.5 rounded-md bg-paw-sage/30 text-paw-teal font-bold"
+                    x-text="u.role"
+                  ></span>
+                </td>
+                <td class="p-3">
+                  <span class="text-emerald-600 font-bold">Aktif</span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <!-- Manajemen Inventori -->
+      <div class="bg-white rounded-3xl border border-stone-200 overflow-hidden">
+        <div
+          class="p-5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3"
+        >
+          <h2 class="text-base sm:text-lg font-extrabold text-paw-teal">
+            Manajemen Inventori
+          </h2>
+          <button
+            @click="openAdminProductModal()"
+            class="px-4 py-2 rounded-xl bg-paw-teal text-white text-xs font-bold"
+          >
+            + Tambah Produk
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead
+              class="bg-paw-cream text-paw-teal uppercase font-bold border-b border-stone-200"
+            >
+              <tr>
+                <th class="p-4">Gambar & Produk</th>
+                <th class="p-4">Kategori/Hewan</th>
+                <th class="p-4">Harga</th>
+                <th class="p-4">Stok</th>
+                <th class="p-4">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              <template x-for="p in products" :key="'adm-' + p.id">
+                <tr class="hover:bg-paw-cream/40 transition">
+                  <td class="p-4">
+                    <div class="flex items-center gap-3 min-w-[220px]">
+                      <img
+                        :src="p.image"
+                        :alt="p.name"
+                        onerror="
+                          this.src =
+                            'https://placehold.co/200x200/F8F6F0/174C43?text=PawPals'
+                        "
+                        class="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0"
+                      />
+                      <div>
+                        <p class="font-bold line-clamp-2" x-text="p.name"></p>
+                        <span
+                          class="text-[10px] font-semibold text-stone-400"
+                          x-text="p.sku + ' • ' + p.store"
+                        ></span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="p-4">
+                    <span
+                      class="px-2 py-0.5 rounded-md bg-paw-sage/30 text-paw-teal font-bold block w-fit"
+                      x-text="p.category"
+                    ></span
+                    ><span
+                      class="text-[11px] text-stone-500 mt-1 block"
+                      x-text="'Hewan: ' + p.pet"
+                    ></span>
+                  </td>
+                  <td class="p-4">
+                    <p
+                      class="font-extrabold text-paw-teal"
+                      x-text="formatRupiah(p.discountPrice || p.retailPrice)"
+                    ></p>
+                    <p
+                      x-show="p.isWholesale"
+                      class="text-[11px] text-amber-700 font-bold"
+                      x-text="'Grosir: ' + formatRupiah(p.wholesalePrice)"
+                    ></p>
+                  </td>
+                  <td
+                    class="p-4 font-extrabold"
+                    :class="p.stock < 15 ? 'text-red-600' : 'text-paw-teal'"
+                    x-text="p.stock + ' unit'"
+                  ></td>
+                  <td class="p-4 flex gap-1">
+                    <button
+                      @click="openAdminEditProduct(p)"
+                      class="px-2.5 py-1 rounded-lg bg-paw-cream hover:bg-paw-sage/40 text-paw-teal font-bold"
+                    >
+                      Edit</button
+                    ><button
+                      @click="adminDeleteProduct(p.id)"
+                      class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold"
+                    >
+                      Hapus
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Manajemen Transaksi -->
+      <div class="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+        <div class="p-4 border-b border-stone-200">
+          <h2 class="font-extrabold text-paw-teal text-sm sm:text-base">
+            Manajemen Transaksi
+          </h2>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-paw-cream text-paw-teal uppercase font-bold">
+            <tr>
+              <th class="p-3">Order ID</th>
+              <th class="p-3">Tanggal</th>
+              <th class="p-3">Pembeli</th>
+              <th class="p-3">Tipe</th>
+              <th class="p-3">Total</th>
+              <th class="p-3">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            <template x-for="o in incomingOrders" :key="'ao-' + o.id">
+              <tr>
+                <td class="p-3 font-bold" x-text="o.id"></td>
+                <td class="p-3" x-text="o.date"></td>
+                <td class="p-3" x-text="o.buyer"></td>
+                <td class="p-3">
+                  <span
+                    class="px-2 py-0.5 rounded font-bold"
+                    :class="o.type === 'B2B' ? 'bg-paw-teal text-white' : 'bg-paw-sage/30 text-paw-teal'"
+                    x-text="o.type"
+                  ></span>
+                </td>
+                <td
+                  class="p-3 font-bold text-paw-teal"
+                  x-text="formatRupiah(o.total)"
+                ></td>
+                <td class="p-3">
+                  <span
+                    class="px-2 py-0.5 rounded-full border font-bold"
+                    :class="orderStatusClass(o.status)"
+                    x-text="o.status"
+                  ></span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <!-- Manajemen Affiliate -->
+      <div class="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+        <div class="p-4 border-b border-stone-200">
+          <h2 class="font-extrabold text-paw-teal text-sm sm:text-base">
+            Manajemen Affiliate — Pengajuan Penarikan
+          </h2>
+        </div>
+        <div
+          x-show="affiliateData.withdrawals.length === 0"
+          class="p-6 text-center text-xs text-stone-500"
+        >
+          Belum ada pengajuan penarikan.
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-paw-cream text-paw-teal uppercase font-bold">
+            <tr>
+              <th class="p-3">ID</th>
+              <th class="p-3">Tanggal</th>
+              <th class="p-3">Jumlah</th>
+              <th class="p-3">Status</th>
+              <th class="p-3">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            <template
+              x-for="w in affiliateData.withdrawals"
+              :key="'aw-' + w.id"
+            >
+              <tr>
+                <td class="p-3 font-bold" x-text="w.id"></td>
+                <td class="p-3" x-text="w.date"></td>
+                <td
+                  class="p-3 font-bold text-paw-teal"
+                  x-text="formatRupiah(w.amount)"
+                ></td>
+                <td class="p-3">
+                  <span
+                    class="font-bold"
+                    :class="w.status === 'Disetujui' ? 'text-emerald-600' : w.status === 'Ditolak' ? 'text-red-600' : 'text-amber-600'"
+                    x-text="w.status"
+                  ></span>
+                </td>
+                <td class="p-3 flex gap-1">
+                  <button
+                    x-show="w.status === 'Menunggu Persetujuan'"
+                    @click="approveWithdrawal(w)"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold"
+                  >
+                    Setujui</button
+                  ><button
+                    x-show="w.status === 'Menunggu Persetujuan'"
+                    @click="rejectWithdrawal(w)"
+                    class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold"
+                  >
+                    Tolak
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <!-- Pengaturan -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-5">
+        <h2 class="font-extrabold text-paw-teal text-sm sm:text-base mb-4">
+          Pengaturan Marketplace
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-paw-cream border border-paw-sage/50">
+            <p class="font-bold text-paw-teal">Komisi Affiliate</p>
+            <p class="text-2xl font-extrabold mt-1">5%</p>
+            <p class="text-[11px] text-stone-500">
+              Default rate. Dapat diubah admin.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-paw-cream border border-paw-sage/50">
+            <p class="font-bold text-paw-teal">Ongkir Simulasi</p>
+            <p class="text-sm font-extrabold mt-1">
+              PawExpress Rp 15.000 · PawCargo Rp 35.000
+            </p>
+          </div>
+        </div>
+        <button
+          @click="resetDemoData()"
+          class="mt-4 px-4 py-2 rounded-xl bg-red-100 text-red-700 text-xs font-bold hover:bg-red-200"
+        >
+          Reset Data Demo
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ MODAL DETAIL PESANAN ============ -->
+    <div
+      x-show="orderDetailOpen && selectedOrder"
+      x-cloak
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div
+        @click.away="orderDetailOpen = false"
+        class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl"
+      >
+        <div
+          class="p-5 border-b border-stone-200 flex items-center justify-between sticky top-0 bg-white z-10"
+        >
+          <div>
+            <h3
+              class="text-base sm:text-lg font-extrabold text-paw-teal"
+              x-text="'Detail Pesanan ' + (selectedOrder?.id || '')"
+            ></h3>
+            <p class="text-xs text-stone-500" x-text="selectedOrder?.date"></p>
+          </div>
+          <button
+            @click="orderDetailOpen = false"
+            class="p-1.5 rounded-xl bg-paw-cream text-stone-600"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="p-5 space-y-5 text-xs sm:text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="px-2.5 py-1 rounded-full border text-[11px] font-bold"
+              :class="orderStatusClass(selectedOrder?.status)"
+              x-text="selectedOrder?.status"
+            ></span>
+            <span
+              class="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase"
+              :class="selectedOrder?.type === 'B2B' ? 'bg-paw-teal text-white' : 'bg-paw-sage/40 text-paw-teal'"
+              x-text="selectedOrder?.type"
+            ></span>
+            <span
+              class="text-[11px] text-stone-500"
+              x-text="'Metode: ' + selectedOrder?.payment"
+            ></span>
+          </div>
+          <div
+            class="p-4 rounded-2xl bg-paw-cream/60 border border-stone-200 space-y-1.5"
+          >
+            <p
+              class="font-extrabold text-paw-charcoal"
+              x-text="selectedOrder?.buyer"
+            ></p>
+            <p class="text-stone-600" x-text="selectedOrder?.phone"></p>
+            <p class="text-stone-600" x-text="selectedOrder?.address"></p>
+            <p
+              x-show="selectedOrder?.note"
+              class="text-[11px] italic text-amber-700 mt-1"
+              x-text="'Catatan: ' + selectedOrder?.note"
+            ></p>
+          </div>
+          <div>
+            <p
+              class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+            >
+              Item Pesanan
+            </p>
+            <div
+              class="rounded-2xl border border-stone-200 divide-y divide-stone-100"
+            >
+              <template
+                x-for="(it, i) in (selectedOrder?.items || [])"
+                :key="'det-' + i"
+              >
+                <div class="p-3 flex items-center justify-between gap-2">
+                  <span class="flex-1 text-paw-charcoal" x-text="it.name"></span
+                  ><span
+                    class="text-stone-500 shrink-0"
+                    x-text="it.qty + 'x'"
+                  ></span
+                  ><span
+                    class="font-bold text-paw-teal shrink-0 w-28 text-right"
+                    x-text="formatRupiah(it.price * it.qty)"
+                  ></span>
+                </div>
+              </template>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-2 border-t border-stone-200">
+            <div class="flex justify-between text-stone-600">
+              <span>Subtotal</span
+              ><span
+                class="font-bold"
+                x-text="formatRupiah(selectedOrder?.subtotal)"
+              ></span>
+            </div>
+            <div class="flex justify-between text-stone-600">
+              <span>Ongkir</span
+              ><span
+                class="font-bold"
+                x-text="formatRupiah(selectedOrder?.shipping)"
+              ></span>
+            </div>
+            <div
+              class="flex justify-between text-base font-extrabold text-paw-teal pt-1.5 border-t border-stone-200"
+            >
+              <span>Total</span
+              ><span x-text="formatRupiah(selectedOrder?.total)"></span>
+            </div>
+          </div>
+          <div>
+            <p
+              class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2"
+            >
+              Riwayat Status
+            </p>
+            <ol class="relative border-l-2 border-paw-sage/60 ml-2 space-y-3">
+              <template
+                x-for="(tl, i) in (selectedOrder?.timeline || [])"
+                :key="'tl-' + i"
+              >
+                <li class="ml-4">
+                  <span
+                    class="absolute -left-1.5 w-3 h-3 rounded-full bg-paw-teal border-2 border-white"
+                  ></span>
+                  <p class="text-[11px] text-stone-400" x-text="tl.time"></p>
+                  <p
+                    class="text-xs font-semibold text-paw-charcoal"
+                    x-text="tl.label"
+                  ></p>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </div>
+        <div
+          class="p-4 border-t border-stone-200 flex flex-wrap justify-end gap-2 sticky bottom-0 bg-white"
+        >
+          <button
+            @click="printInvoice(selectedOrder)"
+            class="px-4 py-2.5 rounded-xl border border-stone-200 text-paw-charcoal text-xs font-bold hover:bg-paw-cream"
+          >
+            Cetak Resi
+          </button>
+          <button
+            x-show="['Baru','Perlu Dikirim','Dikirim','Retur'].includes(selectedOrder?.status)"
+            @click="handleOrderAction(selectedOrder); orderDetailOpen = false"
+            class="px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest"
+          >
+            <span
+              x-text="selectedOrder ? orderActionLabel(selectedOrder.status) : ''"
+            ></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MODAL SELLER ADD PRODUCT ============ -->
+    <div
+      x-show="sellerAddModal"
+      x-cloak
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div
+        @click.away="sellerAddModal = false"
+        class="bg-white rounded-3xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4"
+      >
+        <!-- Header Modal -->
+        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+          <h3 class="text-lg font-extrabold text-paw-teal">Tambah Produk Baru</h3>
+          <button @click="sellerAddModal = false" class="p-1.5 rounded-lg bg-paw-cream text-stone-600 hover:bg-stone-200">✕</button>
+        </div>
+
+        <div class="space-y-4 text-xs">
+          
+          <!-- 1. BAGIAN UPLOAD GAMBAR -->
+          <div class="p-4 rounded-2xl bg-[#F8F6F0] border border-stone-200 flex items-center gap-4">
+            <!-- Kotak Preview -->
+            <div class="w-24 h-24 bg-white rounded-2xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center overflow-hidden shrink-0">
+              <template x-if="newProductForm.imagePreview">
+                <img :src="newProductForm.imagePreview" class="w-full h-full object-cover" />
+              </template>
+              <template x-if="!newProductForm.imagePreview">
+                <div class="text-center p-2">
+                  <p class="text-[10px] text-stone-500 font-semibold leading-tight">Preview Gambar</p>
+                </div>
+              </template>
+            </div>
+            
+            <!-- Input File & URL -->
+            <div class="flex-1 space-y-2">
+              <p class="font-bold text-stone-700">Upload File Gambar atau Tempel URL:</p>
+              <div class="flex items-center gap-3">
+                <label class="px-4 py-2 bg-paw-teal text-white rounded-lg font-bold cursor-pointer hover:bg-paw-forest transition">
+                  Pilih File
+                  <input type="file" accept="image/*" @change="handleSellerImageUpload($event)" class="hidden" />
+                </label>
+                <span class="text-[11px] text-stone-500" x-text="newProductForm.imagePreview ? 'Gambar terpilih' : 'Tidak ada file yang dipilih'"></span>
+              </div>
+              <input 
+                type="text" 
+                x-model="newProductForm.image" 
+                @input="setSellerImageFromUrl()" 
+                placeholder="Atau masukkan URL gambar (https://...)" 
+                class="w-full p-2 rounded-lg border border-stone-200 focus:outline-none focus:border-paw-teal" 
+              />
+            </div>
+          </div>
+
+          <!-- 2. FORM DATA PRODUK -->
+          <div>
+            <label class="block font-bold text-stone-700 mb-1">Nama Produk</label>
+            <input type="text" x-model="newProductForm.name" placeholder="Contoh: ProPlan Adult Salmon" class="w-full p-3 rounded-xl border border-stone-200" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Kategori</label>
+              <select x-model="newProductForm.category" class="w-full p-3 rounded-xl border border-stone-200 bg-white">
+                <template x-for="cat in categories" :key="'np-' + cat.name">
+                  <option :value="cat.name" x-text="cat.name"></option>
+                </template>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Jenis Hewan</label>
+              <select x-model="newProductForm.pet" class="w-full p-3 rounded-xl border border-stone-200 bg-white">
+                <template x-for="pet in petTypes" :key="'npet-' + pet.name">
+                  <option :value="pet.name" x-text="pet.name"></option>
+                </template>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Jumlah Stok</label>
+              <input type="number" x-model.number="newProductForm.stock" class="w-full p-3 rounded-xl border border-stone-200 border-paw-teal ring-1 ring-paw-teal/20" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Harga Retail (Rp)</label>
+              <input type="number" x-model.number="newProductForm.retailPrice" class="w-full p-3 rounded-xl border border-stone-200" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Harga Grosir (Rp)</label>
+              <input type="number" x-model.number="newProductForm.wholesalePrice" class="w-full p-3 rounded-xl border border-stone-200" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">Brand</label>
+              <input type="text" x-model="newProductForm.brand" class="w-full p-3 rounded-xl border border-stone-200" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">MOQ Grosir B2B</label>
+              <input type="number" x-model.number="newProductForm.moq" class="w-full p-3 rounded-xl border border-stone-200" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Tombol -->
+        <div class="flex justify-end gap-2 pt-3 border-t border-stone-100 mt-2">
+          <button @click="sellerAddModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500 hover:bg-stone-100">Batal</button>
+          <button @click="createSellerProduct()" class="px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold hover:bg-paw-forest">Simpan Produk</button>
+        </div>
+      </div>
+    </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            @click="sellerAddModal = false"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500"
+          >
+            Batal</button
+          ><button
+            @click="createSellerProduct()"
+            class="px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MODAL ADMIN PRODUCT ============ -->
+    <div
+      x-show="adminProductModal"
+      x-cloak
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div
+        @click.away="adminProductModal = false"
+        class="bg-white rounded-3xl p-6 w-full max-w-md space-y-4"
+      >
+        <h3
+          class="text-lg font-extrabold text-paw-teal"
+          x-text="adminProductForm.id ? 'Edit Produk' : 'Tambah Produk'"
+        ></h3>
+        <div class="space-y-3 text-xs">
+          <input
+            type="text"
+            x-model="adminProductForm.name"
+            placeholder="Nama Produk"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          />
+          <input
+            type="text"
+            x-model="adminProductForm.brand"
+            placeholder="Brand"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          />
+          <select
+            x-model="adminProductForm.category"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          >
+            <template x-for="cat in categories" :key="'ap-' + cat.name"
+              ><option :value="cat.name" x-text="cat.name"></option
+            ></template>
+          </select>
+          <select
+            x-model="adminProductForm.pet"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          >
+            <template x-for="pet in petTypes" :key="'ap-' + pet.name"
+              ><option :value="pet.name" x-text="pet.name"></option
+            ></template>
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              x-model.number="adminProductForm.retailPrice"
+              placeholder="Harga Retail"
+              class="w-full p-3 rounded-xl border border-stone-200"
+            /><input
+              type="number"
+              x-model.number="adminProductForm.wholesalePrice"
+              placeholder="Harga Grosir"
+              class="w-full p-3 rounded-xl border border-stone-200"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              x-model.number="adminProductForm.moq"
+              placeholder="MOQ"
+              class="w-full p-3 rounded-xl border border-stone-200"
+            /><input
+              type="number"
+              x-model.number="adminProductForm.stock"
+              placeholder="Stok"
+              class="w-full p-3 rounded-xl border border-stone-200"
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            @click="adminProductModal = false"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500"
+          >
+            Batal</button
+          ><button
+            @click="saveAdminProduct()"
+            class="px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MODAL ALAMAT ============ -->
+    <div
+      x-show="addressModalOpen"
+      x-cloak
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div
+        @click.away="addressModalOpen = false"
+        class="bg-white rounded-3xl p-6 w-full max-w-md space-y-4"
+      >
+        <h3
+          class="text-lg font-extrabold text-paw-teal"
+          x-text="addressForm.id ? 'Edit Alamat' : 'Tambah Alamat'"
+        ></h3>
+        <div class="space-y-3 text-xs">
+          <input
+            type="text"
+            x-model="addressForm.label"
+            placeholder="Label (Rumah/Kantor)"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          />
+          <input
+            type="text"
+            x-model="addressForm.recipient"
+            placeholder="Nama Penerima"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          />
+          <input
+            type="text"
+            x-model="addressForm.phone"
+            placeholder="Nomor Telepon"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          />
+          <textarea
+            x-model="addressForm.detail"
+            rows="3"
+            placeholder="Alamat Lengkap"
+            class="w-full p-3 rounded-xl border border-stone-200"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button
+            @click="addressModalOpen = false"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500"
+          >
+            Batal</button
+          ><button
+            @click="saveAddress()"
+            class="px-5 py-2.5 rounded-xl bg-paw-teal text-white text-xs font-bold"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CART DRAWER ============ -->
+    <div
+      x-show="cartDrawerOpen"
+      x-cloak
+      class="fixed inset-0 z-50 flex justify-end bg-black/50"
+      @click.self="cartDrawerOpen = false"
+    >
+      <div
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="translate-x-full"
+        x-transition:enter-end="translate-x-0"
+        class="w-full max-w-md bg-white h-full flex flex-col shadow-2xl"
+      >
+        <div
+          class="p-5 border-b border-stone-200 flex items-center justify-between"
+        >
+          <h3
+            class="text-lg font-extrabold text-paw-teal flex items-center gap-2"
+          >
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i> Keranjang (<span
+              x-text="totalCartQty"
+            ></span
+            >)
+          </h3>
+          <button
+            @click="cartDrawerOpen = false"
+            class="p-2 rounded-xl bg-paw-cream"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 space-y-3">
+          <template x-if="cart.length === 0"
+            ><div class="text-center py-12">
+              <p class="text-4xl mb-3">🛒</p>
+              <p class="text-sm font-bold">Keranjang kosong</p>
+              <p class="text-xs text-stone-500 mt-1">Yuk mulai belanja!</p>
+            </div></template
+          >
+          <template
+            x-for="(item, idx) in cart"
+            :key="'cd-' + item.product.id + item.mode"
+          >
+            <div class="p-3 rounded-2xl border border-stone-200 flex gap-3">
+              <img
+                :src="item.product.image"
+                class="w-16 h-16 rounded-xl object-cover"
+              />
+              <div class="flex-1 min-w-0">
+                <p
+                  class="text-xs font-bold line-clamp-2"
+                  x-text="item.product.name"
+                ></p>
+                <p class="text-[11px] mt-0.5">
+                  <span
+                    class="uppercase font-bold text-paw-forest"
+                    x-text="item.mode"
+                  ></span>
+                  •
+                  <span
+                    x-text="formatRupiah(getCartItemUnitPrice(item))"
+                  ></span>
+                </p>
+                <div class="flex items-center justify-between mt-2">
+                  <div class="flex items-center border rounded-lg">
+                    <button
+                      @click="updateCartQty(idx, item.qty - 1)"
+                      class="px-2 py-1 text-xs font-bold"
+                    >
+                      −</button
+                    ><input
+                      type="number"
+                      :value="item.qty"
+                      @change="updateCartQty(idx, parseInt($event.target.value))"
+                      class="w-10 text-center text-xs font-bold focus:outline-none"
+                    /><button
+                      @click="updateCartQty(idx, item.qty + 1)"
+                      class="px-2 py-1 text-xs font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <button
+                    @click="removeFromCart(idx)"
+                    class="text-[11px] font-bold text-red-600 hover:underline"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <div class="p-5 border-t border-stone-200 space-y-3">
+          <div class="flex justify-between text-sm font-bold">
+            <span>Subtotal</span
+            ><span
+              class="text-paw-teal"
+              x-text="formatRupiah(cartSubtotal)"
+            ></span>
+          </div>
+          <button
+            @click="if(cart.length === 0){ showToast('Keranjang kosong.','error'); } else { cartDrawerOpen = false; navigate('checkout'); }"
+            class="w-full py-3 rounded-2xl bg-paw-orange text-paw-charcoal font-extrabold text-sm"
+          >
+            Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- ============ MODAL CETAK RESI ============ -->
+    <div x-show="resiModalOpen && selectedResiOrder" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:hidden">
+      <div @click.away="resiModalOpen = false" class="bg-white rounded-xl w-full max-w-sm overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        
+        <!-- Tombol Aksi (Disembunyikan saat di-print) -->
+        <div class="bg-stone-100 p-3 flex justify-between items-center border-b border-stone-200 print:hidden">
+          <h3 class="font-bold text-paw-teal">Preview Resi</h3>
+          <div class="flex gap-2">
+            <button @click="resiModalOpen = false" class="px-3 py-1.5 text-xs font-bold text-stone-500 hover:bg-stone-200 rounded-lg">Tutup</button>
+            <button @click="executePrint()" class="px-4 py-1.5 bg-paw-teal text-white text-xs font-bold rounded-lg flex items-center gap-1 hover:bg-paw-forest">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
+            </button>
+          </div>
+        </div>
+
+        <!-- Area yang akan di-print -->
+        <div class="p-5 overflow-y-auto" id="print-area">
+          <!-- Header Ekspedisi -->
+          <div class="text-center border-b-2 border-black pb-3 mb-4">
+            <h1 class="text-2xl font-extrabold uppercase" x-text="selectedResiOrder?.courier || 'PAWEXPRESS'"></h1>
+            <p class="text-xs font-semibold tracking-widest mt-1">PAWPALS LOGISTICS</p>
+          </div>
+
+          <!-- Nomor Resi -->
+          <div class="text-center mb-5">
+            <p class="text-xs text-stone-500 mb-1">Nomor Resi:</p>
+            <p class="text-xl font-extrabold font-mono tracking-widest" x-text="selectedResiOrder?.trackingNo || 'Belum Ada Resi'"></p>
+          </div>
+
+          <div class="border-t-2 border-dashed border-stone-300 my-4"></div>
+
+          <!-- Info Penerima & Pengirim -->
+          <div class="grid grid-cols-2 gap-4 text-xs mb-4">
+            <div>
+              <p class="font-bold text-stone-500 mb-1">PENERIMA:</p>
+              <p class="font-extrabold text-sm" x-text="selectedResiOrder?.buyer"></p>
+              <p class="mt-1" x-text="selectedResiOrder?.phone"></p>
+              <p class="mt-1 leading-snug" x-text="selectedResiOrder?.address"></p>
+            </div>
+            <div>
+              <p class="font-bold text-stone-500 mb-1">PENGIRIM:</p>
+              <p class="font-extrabold text-sm">PawPals Official Store</p>
+              <p class="mt-1">0812-3456-7890</p>
+              <p class="mt-1 leading-snug">Jl. Sudirman Kav. 1, Jakarta Pusat</p>
+            </div>
+          </div>
+
+          <div class="border-t-2 border-dashed border-stone-300 my-4"></div>
+
+          <!-- Rincian Barang -->
+          <div class="text-xs">
+            <p class="font-bold text-stone-500 mb-2">RINCIAN BARANG:</p>
+            <table class="w-full text-left mb-4">
+              <thead class="border-b border-stone-200">
+                <tr>
+                  <th class="pb-2">Barang</th>
+                  <th class="pb-2 text-center">Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(it, i) in (selectedResiOrder?.items || [])" :key="i">
+                  <tr class="border-b border-stone-100">
+                    <td class="py-2 pr-2 leading-tight" x-text="it.name"></td>
+                    <td class="py-2 text-center font-bold" x-text="it.qty"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Barcode Palsu -->
+          <div class="mt-6 flex flex-col items-center justify-center">
+            <div class="flex gap-[2px] h-12 w-full max-w-[200px]">
+              <template x-for="i in 30">
+                <div class="bg-black h-full" :style="`width: ${Math.random() * 4 + 1}px`"></div>
+              </template>
+            </div>
+            <p class="text-[10px] mt-1 font-mono" x-text="selectedResiOrder?.id"></p>
+          </div>
+          
+          <div class="mt-6 text-center text-[10px] text-stone-400">
+            <p>Barang ini dikirim melalui layanan <span class="font-bold uppercase" x-text="selectedResiOrder?.courier"></span>.</p>
+            <p>Terima kasih telah berbelanja di PawPals!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- SCRIPT -->
+    <script src="script.js"></script>
+  </body>
+</html>
